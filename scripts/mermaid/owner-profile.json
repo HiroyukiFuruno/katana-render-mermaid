@@ -1,0 +1,8 @@
+{
+  "packageName": "katana-render-mermaid",
+  "binaryName": "mermaid",
+  "buildRecipe": "mermaid-build",
+  "packageManifestPath": "Cargo.toml",
+  "targetName": "mermaid",
+  "targetSourcePath": "src/bin/mermaid.rs"
+}

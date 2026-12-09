@@ -5,12 +5,16 @@ NATIVE_JUST_EXECUTABLE := just_executable()
 RTK := env_var_or_default("RTK", `command -v rtk 2> /dev/null || true`)
 RTK_PROXY_CMD := if RTK == "" { "" } else { RTK + " proxy " }
 JOBS := env_var_or_default("JOBS", "2")
+FIXTURE_JOBS := env_var_or_default("FIXTURE_JOBS", JOBS)
+RUNTIME_UPDATE_LOG_DIR := env_var_or_default("RUNTIME_UPDATE_LOG_DIR", "tmp/runtime-update-logs")
 export TEST_THREADS := env_var_or_default("TEST_THREADS", "2")
 export CARGO_BUILD_JOBS := JOBS
 export __CARGO_TEMPORARY_BUILD_DIR_NEW_LAYOUT_OPT_OUT := "1"
 export RUSTFLAGS := env_var_or_default("RUSTFLAGS", "-D warnings")
 export CARGO := env_var_or_default("CARGO", RTK_PROXY_CMD + "cargo")
 CARGO_BUILD := "python3 " + quote(REPO_ROOT + "/scripts/build/run_capacity_guard.py") + " --retain-build-profile debug -- " + CARGO
+MERMAID_JS := env_var_or_default("MERMAID_JS", "vendor/mermaid/12.3.0-krr.pr6823.1/mermaid.min.js")
+MERMAID_ZENUML_JS := env_var_or_default("MERMAID_ZENUML_JS", "vendor/mermaid-zenuml/1.0.1/mermaid-zenuml.min.js")
 export KRR_BUILD_RECEIPT := env_var_or_default("KRR_BUILD_RECEIPT", "")
 export MERMAID_RASTER_SESSION_CONFIG := env_var_or_default("MERMAID_RASTER_SESSION_CONFIG", "")
 export MERMAID_RASTER_SESSION_CONFIG_SHA := env_var_or_default("MERMAID_RASTER_SESSION_CONFIG_SHA", "")
@@ -19,6 +23,9 @@ export MERMAID_RASTER_BINDING_CONFIG_SHA := env_var_or_default("MERMAID_RASTER_B
 
 mermaid-build:
     unset OLDPWD; {{CARGO_BUILD}} build -p katana-render-mermaid
+
+macos-browser-contract-test:
+    bun run --bun node_modules/playwright/cli.js test --config scripts/mermaid/playwright.macos.config.ts
 
 rust-facts-host-prebuild: capacity-admission rust-facts-host-sources
     bun scripts/mermaid/native-cli-rust-facts-host.ts prepare {{quote(REPO_ROOT)}} {{quote(REPO_ROOT + "/tmp/quality/rust-facts-host/current/receipt.json")}}
@@ -41,3 +48,5 @@ rust-facts-host-build root=REPO_ROOT:
 
 rust-facts-host-metadata root=REPO_ROOT:
     @CARGO_TARGET_DIR={{quote(root + "/target")}} {{CARGO}} metadata --locked --format-version 1
+
+import 'scripts/mermaid/quality.just'
