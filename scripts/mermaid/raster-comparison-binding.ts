@@ -458,9 +458,7 @@ export function writeRasterComparisonConfig(input: RasterComparisonConfigInput) 
   const parent = path.dirname(configPath);
   if (fs.realpathSync(parent) !== parent || fs.existsSync(configPath))
     throw new Error("Raster comparison config requires a new canonical output path");
-  const inventory = new FixtureRepository(absolute(input.fixturesDir))
-    .list()
-    .map((fixture) => fixture.slug);
+  const inventory = rasterComparisonInventory(input.fixturesDir);
   const pins = new Map<string, RasterFileIdentity>();
   const roles = {
     official: comparisonRoleConfig("official", input.official, inventory, root, pins),
@@ -487,6 +485,13 @@ export function writeRasterComparisonConfig(input: RasterComparisonConfigInput) 
   binding.assertUnchanged();
   assertPinnedInputsUnchanged(pins);
   return { path: configPath, sha256, inventory };
+}
+
+export function rasterComparisonInventory(fixturesDir: string): string[] {
+  return new FixtureRepository(absolute(fixturesDir))
+    .list()
+    .filter((fixture) => (fixture.originalFenceSource ?? "").trim() !== "")
+    .map((fixture) => fixture.slug);
 }
 
 function assertPinnedInputsUnchanged(pins: Map<string, RasterFileIdentity>): void {
