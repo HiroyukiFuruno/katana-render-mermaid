@@ -1,0 +1,82 @@
+{
+  "packageName": "katana-mermaid-rust-facts",
+  "sourceLayout": "split",
+  "manifestPath": "crates/katana-mermaid-rust-facts/Cargo.toml",
+  "cargoLock": "Cargo.lock",
+  "workspaceManifest": "Cargo.toml",
+  "linterManifest": "crates/katana-mermaid-rust-facts/Cargo.toml",
+  "rustInputs": [
+    {
+      "logical": "crates/katana-render-runtime/src/markdown/diagram_js_runtime.rs",
+      "path": "target/rust-facts-git/katana-diagram-bridge/91ed387c850dbb7a25b14f4ca8a917a31f8e0a65/src/diagram_js_runtime.rs",
+      "sha256": "b154e87e1ca9efeb0e11d2e9bece2575318cfc5f2d489651c90f14ea3800d523"
+    },
+    {
+      "logical": "crates/katana-render-runtime/src/v8_script.rs",
+      "path": "target/rust-facts-git/katana-js-runtime/8f9624707b08328d0754eb8460acdcd0fd47b617/src/v8_script.rs",
+      "sha256": "b315e536cd2bb168380d032f6bea1298f58c6b7197608e087536fa0feded1a8f"
+    },
+    {
+      "logical": "crates/katana-render-runtime/src/lib.rs",
+      "path": "target/rust-facts-git/katana-js-runtime/8f9624707b08328d0754eb8460acdcd0fd47b617/src/lib.rs",
+      "sha256": "5092fc6db4cb3c8223185af23f6eacf576399f92e93f559842e999c0b16521af"
+    },
+    {
+      "logical": "crates/katana-render-runtime/src/markdown/runtime_resource_loader.rs",
+      "path": "target/rust-facts-git/katana-render-support/c9f13dbc11be213bb6b411161720f46028ff8468/src/runtime_resource_loader.rs",
+      "sha256": "f7841cb6b69e0a785c57f59798ef066b956f1d8035f1a5de9aa9452fef1b85c4"
+    },
+    {
+      "logical": "crates/katana-render-runtime/src/resource_bytes.rs",
+      "path": "target/rust-facts-git/katana-render-support/c9f13dbc11be213bb6b411161720f46028ff8468/src/resource_bytes.rs",
+      "sha256": "d8a9bf93896d119433119332c7b56d2631e6d29c3f178af4540864fba76b9326"
+    },
+    {
+      "logical": "katana-js-runtime/src/script_execution.rs",
+      "path": "target/rust-facts-git/katana-js-runtime/8f9624707b08328d0754eb8460acdcd0fd47b617/src/script_execution.rs",
+      "sha256": "516a1cfe5eeeedaa1cd175215c13064f3d7248481cafdc3c7638c0f579068a14"
+    },
+    {
+      "logical": "crates/katana-render-runtime/src/markdown/mermaid_renderer/js_runtime_scripts.rs",
+      "path": "src/markdown/mermaid_renderer/js_runtime_scripts.rs"
+    },
+    {
+      "logical": "crates/katana-render-runtime/src/markdown/mermaid_renderer/js_runtime.rs",
+      "path": "src/markdown/mermaid_renderer/js_runtime.rs"
+    },
+    {
+      "logical": "crates/katana-render-runtime/src/markdown/mermaid_renderer/mod.rs",
+      "path": "src/markdown/mermaid_renderer/mod.rs"
+    },
+    {
+      "logical": "crates/katana-render-runtime/src/markdown/mermaid_renderer/render.rs",
+      "path": "src/markdown/mermaid_renderer/render.rs"
+    },
+    {
+      "logical": "crates/katana-render-runtime/src/markdown/mermaid_renderer/render_instance.rs",
+      "path": "src/markdown/mermaid_renderer/render_instance.rs"
+    },
+    {
+      "logical": "crates/katana-render-runtime/src/renderer/backends/mermaid.rs",
+      "path": "src/renderer/backends/mermaid.rs"
+    },
+    {
+      "logical": "katana-render-mermaid/src/markdown/runtime_resource_loader.rs",
+      "path": "src/markdown/runtime_resource_loader.rs"
+    }
+  ],
+  "opaqueInputs": [
+    {
+      "logical": "Cargo.toml",
+      "path": "Cargo.toml"
+    },
+    {
+      "logical": "Cargo.lock",
+      "path": "Cargo.lock"
+    },
+    {
+      "logical": "crates/kdr-linter/Cargo.toml",
+      "path": "crates/katana-mermaid-rust-facts/Cargo.toml"
+    }
+  ]
+}

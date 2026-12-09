@@ -1,0 +1,15 @@
+[package]
+name = "katana-mermaid-rust-facts"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "mathjax_consumer_facts"
+path = "src/main.rs"
+
+[dependencies]
+katana-render-rust-facts = { git = "https://github.com/HiroyukiFuruno/katana-render-validation.git", rev = "3e59f5264b781d96219635ef44ba618681a4c714" }
+object.workspace = true
+syn.workspace = true

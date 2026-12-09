@@ -1,0 +1,43 @@
+set shell := ["bash", "-uc"]
+
+REPO_ROOT := justfile_directory()
+NATIVE_JUST_EXECUTABLE := just_executable()
+RTK := env_var_or_default("RTK", `command -v rtk 2> /dev/null || true`)
+RTK_PROXY_CMD := if RTK == "" { "" } else { RTK + " proxy " }
+JOBS := env_var_or_default("JOBS", "2")
+export TEST_THREADS := env_var_or_default("TEST_THREADS", "2")
+export CARGO_BUILD_JOBS := JOBS
+export __CARGO_TEMPORARY_BUILD_DIR_NEW_LAYOUT_OPT_OUT := "1"
+export RUSTFLAGS := env_var_or_default("RUSTFLAGS", "-D warnings")
+export CARGO := env_var_or_default("CARGO", RTK_PROXY_CMD + "cargo")
+CARGO_BUILD := "python3 " + quote(REPO_ROOT + "/scripts/build/run_capacity_guard.py") + " --retain-build-profile debug -- " + CARGO
+export KRR_BUILD_RECEIPT := env_var_or_default("KRR_BUILD_RECEIPT", "")
+export MERMAID_RASTER_SESSION_CONFIG := env_var_or_default("MERMAID_RASTER_SESSION_CONFIG", "")
+export MERMAID_RASTER_SESSION_CONFIG_SHA := env_var_or_default("MERMAID_RASTER_SESSION_CONFIG_SHA", "")
+export MERMAID_RASTER_BINDING_CONFIG := env_var_or_default("MERMAID_RASTER_BINDING_CONFIG", "")
+export MERMAID_RASTER_BINDING_CONFIG_SHA := env_var_or_default("MERMAID_RASTER_BINDING_CONFIG_SHA", "")
+
+mermaid-build:
+    unset OLDPWD; {{CARGO_BUILD}} build -p katana-render-mermaid
+
+rust-facts-host-prebuild: capacity-admission rust-facts-host-sources
+    bun scripts/mermaid/native-cli-rust-facts-host.ts prepare {{quote(REPO_ROOT)}} {{quote(REPO_ROOT + "/tmp/quality/rust-facts-host/current/receipt.json")}}
+
+rust-facts-owner-check: rust-facts-host-prebuild
+    bun test --path-ignore-patterns 'tmp/**' ./scripts/mermaid/rust-classic-facts_test.ts
+
+capacity-admission:
+    @set -euo pipefail; \
+      if [[ ! -e "{{REPO_ROOT}}/tmp/.cargo-capacity-guard-v2.json" ]]; then \
+        python3 scripts/build/initialize_ci_capacity_state.py --root "{{REPO_ROOT}}" --repository-reference >&2; \
+      fi; \
+      python3 scripts/build/run_capacity_guard.py --root "{{REPO_ROOT}}" --target "{{REPO_ROOT}}/target" --state "{{REPO_ROOT}}/tmp/.cargo-capacity-guard-v2.json" --require-capacity --print-json
+
+rust-facts-host-sources:
+    @set -o pipefail; {{NATIVE_JUST_EXECUTABLE}} rust-facts-host-metadata {{quote(REPO_ROOT)}} | bun scripts/mermaid/rust-facts-owner-sources.ts {{quote(REPO_ROOT)}}
+
+rust-facts-host-build root=REPO_ROOT:
+    @CARGO_TARGET_DIR={{quote(root + "/target")}} {{CARGO_BUILD}} build --locked -p katana-mermaid-rust-facts --bin mathjax_consumer_facts
+
+rust-facts-host-metadata root=REPO_ROOT:
+    @CARGO_TARGET_DIR={{quote(root + "/target")}} {{CARGO}} metadata --locked --format-version 1
