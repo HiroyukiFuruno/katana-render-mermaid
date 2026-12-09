@@ -1,0 +1,173 @@
+import type { PageHandle } from "./official-renderer-types";
+import { type RasterCaptureState, rasterSha256 } from "./raster-production-binding";
+
+export interface CaptureSnapshot {
+  domHtml: string;
+  svgHtml: string;
+  bounds: RasterCaptureState["bounds"];
+  viewport: RasterCaptureState["viewport"];
+  deviceScaleFactor: number;
+  theme: string;
+  fontsReady: boolean;
+  imagesDecoded: boolean;
+}
+
+export interface LoadedSvgObservation {
+  policy: "browser-domparser-html-svg-outerhtml-v1";
+  inputSha256: string;
+  expectedSvgSerialization: string;
+  assignedSvgSerialization: string;
+}
+
+export {
+  prepareStrictSvgCapture,
+  resizeSvgCapture,
+  type SvgCaptureSizingMode,
+} from "katana-render-validation/browser/raster-capture";
+
+// 同じbrowser realmで期待rawを別documentへparseし、実代入DOMから独立した期待値を得る。
+export async function assignStrictSvg(
+  page: PageHandle,
+  rawSvg: string,
+): Promise<LoadedSvgObservation> {
+  const observed = await page.evaluate((value) => {
+    const expectedDocument = new DOMParser().parseFromString(
+      `<div id="expected-diagram">${value}</div>`,
+      "text/html",
+    );
+    const expected = expectedDocument.getElementById("expected-diagram");
+    const diagram = document.getElementById("diagram");
+    const svgOnly = (element: Element | null) => {
+      if (
+        element === null ||
+        element.children.length !== 1 ||
+        Array.from(element.childNodes).some(
+          (child) => child.nodeType === Node.TEXT_NODE && (child.textContent ?? "").trim() !== "",
+        )
+      ) {
+        throw new Error("Strict SVG input must parse to exactly one SVG root");
+      }
+      const svg = element.firstElementChild;
+      if (
+        svg === null ||
+        svg.namespaceURI !== "http://www.w3.org/2000/svg" ||
+        svg.localName !== "svg"
+      ) {
+        throw new Error("Strict SVG DOM root is invalid");
+      }
+      return svg.outerHTML;
+    };
+    if (
+      expectedDocument.body.children.length !== 1 ||
+      expected?.parentElement !== expectedDocument.body ||
+      expectedDocument.head.children.length !== 0 ||
+      diagram?.tagName !== "DIV"
+    ) {
+      throw new Error("Strict SVG parsing context differs from capture DIV");
+    }
+    const expectedSvgSerialization = svgOnly(expected);
+    diagram.innerHTML = value;
+    const assignedSvgSerialization = svgOnly(diagram);
+    if (assignedSvgSerialization !== expectedSvgSerialization)
+      throw new Error("Assigned SVG differs from expected parsed input");
+    return { expectedSvgSerialization, assignedSvgSerialization };
+  }, rawSvg);
+  return {
+    policy: "browser-domparser-html-svg-outerhtml-v1",
+    inputSha256: rasterSha256(Buffer.from(rawSvg)),
+    ...observed,
+  };
+}
+
+export function assertLoadedSvgObservation(expectedInput: Buffer, loaded: LoadedSvgObservation) {
+  if (
+    loaded.policy !== "browser-domparser-html-svg-outerhtml-v1" ||
+    loaded.inputSha256 !== rasterSha256(expectedInput) ||
+    loaded.expectedSvgSerialization === "" ||
+    loaded.expectedSvgSerialization !== loaded.assignedSvgSerialization
+  ) {
+    throw new Error("Loaded SVG differs from expected input/DOM binding");
+  }
+}
+
+export function observeCaptureSnapshot(page: PageHandle): Promise<CaptureSnapshot> {
+  return page.evaluate(async () => {
+    await document.fonts.ready;
+    const capture = document.getElementById("capture"),
+      svg = document.querySelector("#diagram svg");
+    if (capture === null || svg === null)
+      throw new Error("Strict raster capture DOM is incomplete");
+    const images = Array.from(svg.querySelectorAll("image"));
+    const decoded = await Promise.all(
+      images.map(async (element) => {
+        const href =
+          element.getAttribute("href") ??
+          element.getAttributeNS("http://www.w3.org/1999/xlink", "href");
+        if (href === null) throw new Error("Strict raster image has no source");
+        const image = new Image();
+        image.src = href;
+        await image.decode();
+        return image.complete && image.naturalWidth > 0 && image.naturalHeight > 0;
+      }),
+    );
+    const box = capture.getBoundingClientRect();
+    return {
+      domHtml: capture.outerHTML,
+      svgHtml: svg.outerHTML,
+      bounds: { x: box.x, y: box.y, width: box.width, height: box.height },
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+      deviceScaleFactor: window.devicePixelRatio,
+      theme: getComputedStyle(document.documentElement).colorScheme,
+      fontsReady: document.fonts.status === "loaded",
+      imagesDecoded: decoded.every(Boolean),
+    };
+  });
+}
+
+export function closeCaptureObservation(
+  expectedInput: Buffer,
+  loaded: LoadedSvgObservation,
+  before: CaptureSnapshot,
+  after: CaptureSnapshot,
+): RasterCaptureState {
+  assertLoadedSvgObservation(expectedInput, loaded);
+  if (
+    before.svgHtml !== loaded.expectedSvgSerialization ||
+    after.svgHtml !== loaded.expectedSvgSerialization
+  ) {
+    throw new Error("Captured SVG differs from expected parsed input");
+  }
+  if (
+    before.domHtml !== after.domHtml ||
+    before.svgHtml !== after.svgHtml ||
+    JSON.stringify(before.bounds) !== JSON.stringify(after.bounds) ||
+    JSON.stringify(before.viewport) !== JSON.stringify(after.viewport) ||
+    before.deviceScaleFactor !== after.deviceScaleFactor ||
+    before.theme !== after.theme ||
+    !before.fontsReady ||
+    !after.fontsReady ||
+    !before.imagesDecoded ||
+    !after.imagesDecoded
+  ) {
+    throw new Error("Strict raster capture observation changed or readiness failed");
+  }
+  return {
+    domSha256Before: rasterSha256(Buffer.from(before.domHtml)),
+    domSha256After: rasterSha256(Buffer.from(after.domHtml)),
+    svg: {
+      policy: loaded.policy,
+      inputSha256: rasterSha256(expectedInput),
+      expectedDomSha256: rasterSha256(Buffer.from(loaded.expectedSvgSerialization)),
+      assignedDomSha256: rasterSha256(Buffer.from(loaded.assignedSvgSerialization)),
+      beforeDomSha256: rasterSha256(Buffer.from(before.svgHtml)),
+      endDomSha256: rasterSha256(Buffer.from(after.svgHtml)),
+    },
+    bounds: before.bounds,
+    viewport: before.viewport,
+    deviceScaleFactor: before.deviceScaleFactor,
+    theme: before.theme,
+    resized: false,
+    fontsReady: true,
+    imagesDecoded: true,
+  };
+}
