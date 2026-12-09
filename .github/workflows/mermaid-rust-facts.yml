@@ -44,4 +44,6 @@ jobs:
           ./scripts/mermaid/native-cli-process_test.ts
       - name: Validate the native build recipe dependencies
         run: python3 -B -m unittest discover -s scripts/mermaid -p 'native_cli_build_bindings_test.py'
+      - name: Validate the pinned native build binary path
+        run: python3 -B -m unittest discover -s scripts/build -p 'cargo_capacity_guard_native_cli_observation_test.py'
       - run: just rust-facts-owner-check
