@@ -1,0 +1,155 @@
+use anyhow::{Context, ensure};
+use clap::{Args, Parser, Subcommand, ValueEnum};
+use katana_render_contract::{RenderConfig, RenderContext, RenderInput, RenderKind, RenderPolicy};
+use katana_render_mermaid::{Renderer, RuntimePathResolver};
+use std::path::{Path, PathBuf};
+
+#[path = "mermaid/canonical_path.rs"]
+mod canonical_path;
+#[path = "mermaid/diagram_source.rs"]
+mod diagram_source;
+#[path = "mermaid/render_attestation.rs"]
+mod render_attestation;
+
+use render_attestation::{AttestationPaths, RenderAttestation};
+
+#[derive(Parser)]
+#[command(name = "mermaid", bin_name = "mermaid", version)]
+struct Cli {
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    Mermaid {
+        #[command(subcommand)]
+        command: MermaidCommand,
+    },
+}
+
+#[derive(Subcommand)]
+enum MermaidCommand {
+    Render(RenderArgs),
+}
+
+#[derive(Args)]
+struct RenderArgs {
+    #[arg(long)]
+    input: PathBuf,
+    #[arg(long)]
+    output: Option<PathBuf>,
+    #[arg(long)]
+    runtime: Option<PathBuf>,
+    #[arg(long, value_enum, default_value = "auto")]
+    input_format: DiagramInputFormat,
+    #[arg(long, requires_all = ["output", "attempt_token"])]
+    render_attestation: Option<PathBuf>,
+    #[arg(long, requires = "render_attestation")]
+    attempt_token: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+enum DiagramInputFormat {
+    Auto,
+    DiagramSource,
+}
+
+impl DiagramInputFormat {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Auto => "auto",
+            Self::DiagramSource => "diagram-source",
+        }
+    }
+}
+
+fn main() -> anyhow::Result<()> {
+    match Cli::parse().command {
+        Command::Mermaid {
+            command: MermaidCommand::Render(args),
+        } => render(args),
+    }
+}
+
+fn prepare_source(source: String, format: DiagramInputFormat) -> String {
+    match format {
+        DiagramInputFormat::Auto => diagram_source::MermaidMarkdownOps::extract(source),
+        DiagramInputFormat::DiagramSource => source,
+    }
+}
+
+fn render_input(source: String) -> RenderInput {
+    RenderInput {
+        kind: RenderKind::Mermaid,
+        source,
+        config: RenderConfig::default(),
+        policy: RenderPolicy::default(),
+        context: RenderContext::default(),
+    }
+}
+
+fn prepare_runtime(args: &RenderArgs) -> anyhow::Result<(PathBuf, Box<dyn Renderer>)> {
+    let (path, renderer) =
+        RuntimePathResolver::resolve_renderer(RenderKind::Mermaid, args.runtime.clone(), None)?;
+    if args.render_attestation.is_none() {
+        return Ok((path, renderer));
+    }
+    let path = if args.runtime.is_none() && std::env::var_os("MERMAID_JS").is_none() {
+        std::fs::canonicalize(path)?
+    } else {
+        path
+    };
+    RuntimePathResolver::resolve_renderer(RenderKind::Mermaid, Some(path), None).map_err(Into::into)
+}
+
+fn render(args: RenderArgs) -> anyhow::Result<()> {
+    ensure!(
+        args.render_attestation.is_some() || args.attempt_token.is_none(),
+        "--attempt-token requires --render-attestation"
+    );
+    let (runtime, renderer) = prepare_runtime(&args)?;
+    let raw_source = std::fs::read_to_string(&args.input)
+        .with_context(|| format!("failed to read {}", args.input.display()))?;
+    let attestation = args
+        .render_attestation
+        .as_ref()
+        .map(|receipt| {
+            RenderAttestation::begin(
+                AttestationPaths {
+                    input: &args.input,
+                    output: args.output.as_deref(),
+                    runtime: &runtime,
+                    receipt,
+                },
+                args.attempt_token.as_deref(),
+                args.input_format,
+                raw_source.as_bytes(),
+            )
+        })
+        .transpose()?;
+    let input = render_input(prepare_source(raw_source, args.input_format));
+    if let Some(mut receipt) = attestation {
+        receipt.capture_input(&input)?;
+        let output = receipt.capture_render(&input.source, &mut || {
+            renderer.render(&input).map_err(anyhow::Error::from)
+        })?;
+        return receipt.complete(&input, &output);
+    }
+    let output = renderer.render(&input)?;
+    for warning in &output.diagnostics.warnings {
+        eprintln!("{warning}");
+    }
+    write_output(args.output.as_deref(), &output.svg)
+}
+
+fn write_output(path: Option<&Path>, svg: &str) -> anyhow::Result<()> {
+    match path {
+        Some(path) => std::fs::write(path, svg.as_bytes())
+            .with_context(|| format!("failed to write {}", path.display())),
+        None => {
+            print!("{svg}");
+            Ok(())
+        }
+    }
+}
