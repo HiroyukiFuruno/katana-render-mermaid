@@ -152,8 +152,10 @@ class RasterProcessEvidenceTests(unittest.TestCase):
         )[1].split("\n\n", maxsplit=1)[0]
         for required in (
             "scripts/mermaid/produce_raster_process_evidence.py",
-            "--config {{quote(MERMAID_RASTER_SESSION_CONFIG)}}",
-            "--config-sha256 {{quote(MERMAID_RASTER_SESSION_CONFIG_SHA)}}",
+            "config=MERMAID_RASTER_SESSION_CONFIG",
+            "config_sha=MERMAID_RASTER_SESSION_CONFIG_SHA",
+            "--config {{quote(config)}}",
+            "--config-sha256 {{quote(config_sha)}}",
             "--role official",
             '--bun "$(command -v bun)"',
             "--fixtures {{quote(fixtures)}}",
@@ -166,6 +168,25 @@ class RasterProcessEvidenceTests(unittest.TestCase):
             with self.subTest(argument=required):
                 self.assertIn(required, recipe)
         self.assertNotIn("diagram-update.ts", recipe)
+
+    def test_all_reference_recipe_requires_distinct_pins_and_routes_each_target(self) -> None:
+        justfile = (self.repo_root / "Justfile").read_text() + "\n" + (
+            self.repo_root / "scripts/mermaid/quality.just"
+        ).read_text()
+        recipe = justfile.split(
+            "mermaid-reference-all ", maxsplit=1
+        )[1].split("\n\n", maxsplit=1)[0]
+        for required in (
+            "en_config en_config_sha ja_config ja_config_sha representative_config representative_config_sha",
+            "^[0-9a-f]{64}$",
+            '"$en_config" == "$ja_config"',
+            '"$en_sha" == "$ja_sha"',
+            'tests/fixtures/mermaid/$slug',
+            '"tmp/krr-mermaid-strict-official/$slug"',
+            '"$2" "$3"',
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, recipe)
 
     def test_raster_child_environment_keeps_render_inputs_and_drops_credentials(self) -> None:
         supplied = {
