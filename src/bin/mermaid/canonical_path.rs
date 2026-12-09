@@ -6,7 +6,7 @@ impl CanonicalPath {
     pub(crate) fn for_comparison(path: &Path) -> PathBuf {
         #[cfg(windows)]
         {
-            return Self::normalize(path);
+            Self::normalize(path)
         }
         #[cfg(not(windows))]
         path.to_path_buf()
