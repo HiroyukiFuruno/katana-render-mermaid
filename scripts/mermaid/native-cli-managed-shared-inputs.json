@@ -1,0 +1,22 @@
+{
+  "schema": "krr-native-cli-managed-shared-inputs-v1",
+  "files": [
+    {"path":"node_modules/katana-render-validation/scripts/build/cargo_capacity_guard.py","sha256":"812ac24eec478a0c797819354f298f09b194a734c498237eed7099637a0011bf","size":133450},
+    {"path":"node_modules/katana-render-validation/scripts/build/cargo_capacity_guard_records.py","sha256":"e77a91e0ae6f62b8f202d289612d2ae50d482bfe15b941b03c4f5f3c0d92bc40","size":5301},
+    {"path":"node_modules/katana-render-validation/scripts/build/cargo_capacity_guard_initialization.py","sha256":"3ecd2916648ded0640c75804b21872ade00c5838c139f7811fc94d95fc98468f","size":3487},
+    {"path":"node_modules/katana-render-validation/scripts/build/cargo_capacity_guard_process_adapter.py","sha256":"406ddc7508acbb7fcb89ac4bd854473ec02c3f4c6d2b28bc19a7a3af8006c46f","size":2150},
+    {"path":"node_modules/katana-render-validation/scripts/build/cargo_capacity_guard_validation.py","sha256":"31f3e86774812225c2063fe10f512f5d439f47016748131862b549d84f64aaf9","size":10025},
+    {"path":"node_modules/katana-render-validation/scripts/build/cargo_capacity_guard_lock.py","sha256":"71b4c64e5ffbdcbc9693a4b701be0ef65975fdd07cb3c2b25113bf55877ff893","size":83555},
+    {"path":"node_modules/katana-render-validation/scripts/build/cargo_capacity_guard_debug_object_ownership.py","sha256":"9f6f0654524bcf48081cfb09125fe4e29d6129a621de99b223a36ccfa21299c1","size":35472},
+    {"path":"node_modules/katana-render-validation/scripts/build/cargo_capacity_guard_build_script_ownership.py","sha256":"95840db2b19e7c5c392692c26403ee48d3d8511080ca5ebb8aa60fd4ebec24fb","size":13445},
+    {"path":"node_modules/katana-render-validation/scripts/build/cargo_capacity_guard_selected_cache_ownership.py","sha256":"49cb84a016b855b961a5b4c838bcd772dfbfa03616bbbd95f0dd47ff1b9e0459","size":12486},
+    {"path":"node_modules/katana-render-validation/scripts/build/cargo_capacity_guard_library_alias_ownership.py","sha256":"021190b96d2ca286fdb601b8fe1766b511b800f3359c7cb4562b1cef332170c6","size":22014},
+    {"path":"node_modules/katana-render-validation/scripts/build/cargo_capacity_guard_different_flags_ownership.py","sha256":"54247be1dce82351a154c920f5aedac7794a918d9a3f30da155fd52b7f0815fa","size":10484},
+    {"path":"node_modules/katana-render-validation/scripts/native-build/rust-facts-host.ts","sha256":"c757a134fb12ef5238642c7cec29aab5f356c7df4724202520e5a1eb7a21e4e7","size":16160},
+    {"path":"node_modules/katana-render-validation/scripts/native-build/rust-facts-host-protocol.ts","sha256":"15ceaf147545964b935d3cfeaabe71bddb059d6302335497a517fc122ec42d6f","size":14743},
+    {"path":"node_modules/katana-render-validation/scripts/native-build/rust-facts-host-inputs.ts","sha256":"2fdd1ec56b11c8af8ae325f73d58ae310580c567c79226e574fc1a0c349827ce","size":9090},
+    {"path":"node_modules/katana-render-validation/scripts/native-process/process_proof.py","sha256":"aec1ee9245bde267cd224b4ff40f1221b587bf0e5a89f3a31ee9ac4d2c72ec4b","size":29956},
+    {"path":"node_modules/katana-render-validation/scripts/native-process/rust_tools.py","sha256":"d9fd27c20942f9b339d5f17e1c8127bbe8c58b5b23b4decb9c5a17f1e30d547b","size":4640},
+    {"path":"node_modules/katana-render-validation/scripts/release/toml_loader.py","sha256":"b6094de28c11fe0808168243e29eea94bdc9014f7d380311b12817e5eac0eac4","size":3263}
+  ]
+}
