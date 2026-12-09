@@ -49,4 +49,7 @@ rust-facts-host-build root=REPO_ROOT:
 rust-facts-host-metadata root=REPO_ROOT:
     @CARGO_TARGET_DIR={{quote(root + "/target")}} {{CARGO}} metadata --locked --format-version 1
 
+protected-capacity-admission protected_registry:
+    python3 scripts/mermaid/native_cli_build_bindings.py --repo {{quote(REPO_ROOT)}} --protected-registry {{quote(protected_registry)}}
+
 import 'scripts/mermaid/quality.just'

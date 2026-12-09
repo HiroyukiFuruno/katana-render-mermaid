@@ -349,6 +349,17 @@ def request_shapes(request: JsonObject) -> None:
             require(_integer(row[key], "protected " + key) >= 0, "negative protected identity")
 
 
+def owner_binary_path(root: Path) -> Path:
+    return root / "target" / "debug" / _text(OWNER_PROFILE["binaryName"], "owner binary")
+
+
+def validate_request_paths(root: Path, request: JsonObject) -> None:
+    paths = (("cwd", root), ("target", root / "target"), ("binaryPath", owner_binary_path(root)))
+    for key, expected in paths:
+        require(request[key] == str(expected), key + " differs")
+        canonical(request[key])
+
+
 def validate_request(root: Path, command: list[str], environment: Mapping[str, str],
                      *, consumed: bool = False, check_deadline: bool = True) -> Admission:
     require(os.name == "posix", "native managed observation requires POSIX")
@@ -373,9 +384,7 @@ def validate_request(root: Path, command: list[str], environment: Mapping[str, s
     expires = decimal(request["expiresMonotonicNs"], "request expiry")
     require(expires == issued + REQUEST_TTL_NS and issued <= time.monotonic_ns()
             and (not check_deadline or time.monotonic_ns() < expires), "request deadline invalid")
-    for key, expected in (("cwd", root), ("target", root / "target"), ("binaryPath", root / "target" / _text(OWNER_PROFILE["binaryName"], "owner binary"))):
-        require(request[key] == str(expected), key + " differs")
-        canonical(request[key])
+    validate_request_paths(root, request)
     cargo = validate_record(request["cargo"])
     validate_record(request["rustc"])
     validate_rust_tool_launcher(request, "cargo", attempt)
@@ -578,7 +587,7 @@ def observe(admission: Admission, command: list[str], root: Path, report: JsonOb
             inspect_post: Callable[[], JsonObject]) -> int:
     request = admission.request
     attempt = admission.attempt
-    binary_path = root / "target" / _text(OWNER_PROFILE["binaryName"], "owner binary")
+    binary_path = owner_binary_path(root)
     errors: list[str] = []
     owned: JsonObject = {"argv": [*command, JSON_FLAG], "cwd": str(root), "attemptToken": request["attemptToken"],
         "environment": admission.environment, "environmentSha256": request["environmentSha256"],
