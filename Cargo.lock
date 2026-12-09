@@ -942,6 +942,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "katana-mermaid-rust-facts"
+version = "0.1.0"
+dependencies = [
+ "katana-render-rust-facts",
+ "object",
+ "syn 3.0.10",
+]
+
+[[package]]
 name = "katana-render-contract"
 version = "0.1.0"
 source = "git+https://github.com/HiroyukiFuruno/katana-render-contract.git?rev=b2b18c2090f3b1c7e84df46fecc5a1bc0926ce2c#b2b18c2090f3b1c7e84df46fecc5a1bc0926ce2c"
@@ -975,6 +984,20 @@ dependencies = [
  "tracing",
  "xml",
  "xmltree",
+]
+
+[[package]]
+name = "katana-render-rust-facts"
+version = "0.1.0"
+source = "git+https://github.com/HiroyukiFuruno/katana-render-validation.git?rev=3e59f5264b781d96219635ef44ba618681a4c714#3e59f5264b781d96219635ef44ba618681a4c714"
+dependencies = [
+ "object",
+ "proc-macro2",
+ "serde_json",
+ "sha2",
+ "syn 3.0.10",
+ "tempfile",
+ "toml",
 ]
 
 [[package]]
@@ -1269,6 +1292,15 @@ checksum = "e3e0adef53c21f888deb4fa59fc59f7eb17404926ee8a6f59f5df0fd7f9f3272"
 dependencies = [
  "bitflags",
  "objc2",
+]
+
+[[package]]
+name = "object"
+version = "0.41.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "11dbdb66876026054e4ffc8d757d862bdf5df5aebd5c0b95a41f17832a94f7d2"
+dependencies = [
+ "memchr",
 ]
 
 [[package]]
