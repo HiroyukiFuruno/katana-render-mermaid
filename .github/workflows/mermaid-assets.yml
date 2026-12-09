@@ -1,0 +1,33 @@
+name: Mermaid and ZenUML runtime assets
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  assets:
+    name: Mermaid and ZenUML runtime assets
+    if: github.event_name == 'push' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the adopted Mermaid source
+        working-directory: vendor/mermaid/12.3.0-krr.pr6823.1
+        run: sha256sum --check mermaid.min.js.sha256
+      - name: Check the adopted Mermaid ZenUML plugin
+        working-directory: vendor/mermaid-zenuml/1.0.1
+        run: sha256sum --check mermaid-zenuml.min.js.sha256
+      - name: Check the adopted ZenUML source
+        working-directory: vendor/zenuml-core/4.15.2
+        run: sha256sum --check zenuml.js.sha256
+      - name: Check the generated bundles
+        working-directory: src/markdown/diagram_runtime/generated
+        run: sha256sum --check runtime-bundles.sha256
