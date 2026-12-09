@@ -127,6 +127,11 @@ def _query_just(root: Path, attempt: Path, environment: dict[str, str], rtk: str
 
 def validate_just(root: Path) -> None:
     text = (root / "Justfile").read_text()
+    host_prebuild_route = (
+        "rust-facts-host-prebuild: capacity-admission rust-facts-host-sources\n"
+        "    bun scripts/mermaid/native-cli-rust-facts-host.ts prepare {{quote(REPO_ROOT)}} "
+        "{{quote(REPO_ROOT + \"/tmp/quality/rust-facts-host/current/receipt.json\")}}\n"
+    )
     required = ['set shell := ["bash", "-uc"]',
                 'NATIVE_JUST_EXECUTABLE := just_executable()',
                 'export CARGO := env_var_or_default("CARGO", RTK_PROXY_CMD + "cargo")',
@@ -136,7 +141,7 @@ def validate_just(root: Path) -> None:
                 'export __CARGO_TEMPORARY_BUILD_DIR_NEW_LAYOUT_OPT_OUT := "1"',
                 'CARGO_BUILD := "python3 " + quote(REPO_ROOT + "/scripts/build/run_capacity_guard.py") + " --retain-build-profile debug -- " + CARGO',
                 'export RUSTFLAGS := env_var_or_default("RUSTFLAGS", "-D warnings")',
-                'rust-facts-host-prebuild:\n    bun scripts/mermaid/native-cli-rust-facts-host.ts prepare {{quote(REPO_ROOT)}} {{quote(REPO_ROOT + "/tmp/quality/rust-facts-host/current/receipt.json")}}\n',
+                host_prebuild_route,
                 f"{BUILD_RECIPE_NAME}:\n    {BUILD_RECIPE}\n",
                 'protected-capacity-admission protected_registry:\n'
                 '    python3 scripts/mermaid/native_cli_build_bindings.py --repo {{quote(REPO_ROOT)}} '
@@ -146,7 +151,12 @@ def validate_just(root: Path) -> None:
     guard.require(all(text.count(line) == 1 for line in required), "fixed Just route differs")
     guard.require(len(re.findall(r"(?m)^\s*NATIVE_JUST_EXECUTABLE\s*[:+?]?=", text)) == 1,
                   "fixed Just executable declaration differs")
-    host_prebuild = re.search(r"^rust-facts-host-prebuild:\n((?:[ \t]+.*\n|\n)*)", text, re.MULTILINE)
+    host_prebuild = re.search(
+        r"^rust-facts-host-prebuild: capacity-admission rust-facts-host-sources\n"
+        r"((?:[ \t]+.*\n|\n)*)",
+        text,
+        re.MULTILINE,
+    )
     guard.require(host_prebuild is not None and host_prebuild[1].strip()
                   == 'bun scripts/mermaid/native-cli-rust-facts-host.ts prepare {{quote(REPO_ROOT)}} '
                      '{{quote(REPO_ROOT + "/tmp/quality/rust-facts-host/current/receipt.json")}}',
