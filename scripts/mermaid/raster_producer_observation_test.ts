@@ -26,7 +26,11 @@ import {
 
 // 実browser/CDP/OS adapterを呼ばない。ここで使うPIDとDOMは合成単位入力である。
 const configuredRoot = process.env.MERMAID_RASTER_PRODUCER_TEST_ROOT;
-const allowedParents = [fs.realpathSync(os.tmpdir()), fs.realpathSync(path.resolve("tmp"))];
+const allowedParents = [fs.realpathSync(os.tmpdir())];
+const repositoryTmp = path.resolve("tmp");
+if (fs.existsSync(repositoryTmp) && fs.statSync(repositoryTmp).isDirectory()) {
+  allowedParents.push(fs.realpathSync(repositoryTmp));
+}
 let fixtureParent = fs.realpathSync(os.tmpdir());
 if (configuredRoot !== undefined) {
   if (!path.isAbsolute(configuredRoot)) {

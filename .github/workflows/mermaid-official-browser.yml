@@ -29,6 +29,8 @@ jobs:
         with:
           python-version: '3.13'
       - run: bun install --frozen-lockfile
+      - name: Install Chromium for the macOS official producer browser test
+        run: bun run --bun node_modules/playwright/cli.js install chromium
       - name: Run the inherited raster process evidence tests
         run: python3 -B -m unittest scripts/mermaid/produce_raster_process_evidence_test.py
       - name: Run inherited native build producer regressions
@@ -56,8 +58,6 @@ jobs:
           ./scripts/mermaid/diagram_update_fixtures_test.ts
           ./scripts/mermaid/diagram_update_markdown_assets_test.ts
           ./scripts/mermaid/diagram_update_markdown_reference_test.ts
-      - name: Install Chromium for the macOS official producer browser test
-        run: bun run --bun node_modules/playwright/cli.js install chromium
       - name: Install ImageMagick for the macOS browser test
         run: brew install imagemagick
       - name: Run the inherited score and SVG raster input regressions
