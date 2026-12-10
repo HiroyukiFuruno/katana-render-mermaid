@@ -31,6 +31,8 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: Run the inherited raster process evidence tests
         run: python3 -B -m unittest scripts/mermaid/produce_raster_process_evidence_test.py
+      - name: Run inherited native build producer regressions
+        run: python3 -B -m unittest discover -s scripts/mermaid -p native_cli_build_producer_test.py --failfast
       - name: Run inherited managed native build receipt regressions
         run: >-
           bun test --path-ignore-patterns 'tmp/**'
@@ -48,6 +50,7 @@ jobs:
       - name: Run inherited reference and fixture update regressions
         run: >-
           bun test --path-ignore-patterns 'tmp/**'
+          ./scripts/mermaid/official_reference_mode_test.ts
           ./scripts/mermaid/class_reference_gate_test.ts
           ./scripts/mermaid/class_reference_integrity_test.ts
           ./scripts/mermaid/diagram_update_fixtures_test.ts
