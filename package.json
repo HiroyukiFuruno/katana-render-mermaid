@@ -8,7 +8,7 @@
     "katana-render-validation": "github:HiroyukiFuruno/katana-render-validation#e4cf0c8bba292b5100b26ef594eb2165161180fd",
     "p-map": "7.1.2",
     "parse5": "8.1.1",
-    "playwright": "1.65.2",
+    "playwright": "1.66.0",
     "zod": "4.6.7"
   }
 }
