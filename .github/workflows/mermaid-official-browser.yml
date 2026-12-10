@@ -42,6 +42,14 @@ jobs:
           bun test --path-ignore-patterns 'tmp/**'
           ./scripts/mermaid/official_renderer_i18n_test.ts
           ./scripts/mermaid/official_renderer_provenance_test.ts
+      - name: Run inherited reference and fixture update regressions
+        run: >-
+          bun test --path-ignore-patterns 'tmp/**'
+          ./scripts/mermaid/class_reference_gate_test.ts
+          ./scripts/mermaid/class_reference_integrity_test.ts
+          ./scripts/mermaid/diagram_update_fixtures_test.ts
+          ./scripts/mermaid/diagram_update_markdown_assets_test.ts
+          ./scripts/mermaid/diagram_update_markdown_reference_test.ts
       - name: Install Chromium for the macOS official producer browser test
         run: bun run --bun node_modules/playwright/cli.js install chromium
       - name: Install ImageMagick for the macOS browser test
