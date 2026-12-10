@@ -45,7 +45,7 @@ jobs:
       - name: Install locked Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version-file: .node-version
+          node-version-file: mermaid-owner/.node-version
 
       - name: Select the HTML owner revision
         id: html-source
