@@ -59,6 +59,11 @@ jobs:
           bun test --path-ignore-patterns 'tmp/**'
           ./scripts/mermaid/rasterize_svg_fonts_test.ts
           ./scripts/mermaid/rasterize_svg_input_test.ts
+          ./scripts/mermaid/raster_producer_observation_test.ts
+          ./scripts/mermaid/raster_production_binding_test.ts
+          ./scripts/mermaid/strict_svg_external_images_test.ts
+          ./scripts/mermaid/svg_normalizer_general_contract_test.ts
+          ./scripts/mermaid/svg_sequence_activation_fixes_test.ts
           ./scripts/mermaid/reference_score_policy_test.ts
           ./scripts/mermaid/reference_svg_geometry_test.ts
           ./scripts/mermaid/native_frame_build_proof_test.ts
