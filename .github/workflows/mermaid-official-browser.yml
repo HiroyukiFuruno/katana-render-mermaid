@@ -75,6 +75,8 @@ jobs:
           ./scripts/mermaid/native_render_provenance_test.ts
           ./scripts/mermaid/reference_pair_repository_test.ts
           ./scripts/mermaid/reference_pair_strict_provenance_test.ts
+          ./scripts/mermaid/mermaid_pair_manifest_test.ts
+          ./scripts/mermaid/split_markdown_fixtures_test.ts
           ./scripts/mermaid/reference_score_connection_test.ts
           ./scripts/mermaid/svg-marker-browser-capture_test.ts
           ./scripts/mermaid/managed_full_compare_test.ts
