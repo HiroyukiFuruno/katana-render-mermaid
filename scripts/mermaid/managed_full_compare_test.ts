@@ -35,6 +35,12 @@ import { mermaidOwnerProfile } from "./owner-profile";
 import type { ReferenceScoreRow } from "./reference_score";
 import { ReferenceScorePolicy } from "./reference_score_policy";
 
+function ensureIgnoredTmpParent(repositoryRoot: string): string {
+  const tmpRoot = path.join(repositoryRoot, "tmp");
+  fs.mkdirSync(tmpRoot, { recursive: true, mode: 0o700 });
+  return tmpRoot;
+}
+
 function typedLanguageAcceptance(language: "en" | "ja"): LanguageAcceptance {
   const pin = { path: `/tmp/${language}-fixture`, sha256: "0".repeat(64), size: 0 };
   return {
@@ -264,7 +270,9 @@ test("managed full input pins canonical fixture bytes and ignored output roots",
     ).toBe(true);
   }
 
-  const tempParent = fs.mkdtempSync(path.join(repositoryRoot, "tmp", "managed-output-validation-"));
+  const tempParent = fs.mkdtempSync(
+    path.join(ensureIgnoredTmpParent(repositoryRoot), "managed-output-validation-"),
+  );
   try {
     expect(() =>
       assertManagedOutputRoot(path.join(tempParent, "run"), repositoryRoot),
@@ -282,7 +290,9 @@ test("managed full input pins canonical fixture bytes and ignored output roots",
 
 test("managed probe preflight follows Node X_OK semantics before expensive work", () => {
   const root = path.resolve(process.cwd());
-  const parent = fs.mkdtempSync(path.join(root, "tmp", "managed-probe-executable-"));
+  const parent = fs.mkdtempSync(
+    path.join(ensureIgnoredTmpParent(root), "managed-probe-executable-"),
+  );
   try {
     const request = executableProbeRequest(root, parent);
     if (process.platform === "win32") {
@@ -675,7 +685,9 @@ test("managed native validation records dimension failures without invented metr
 });
 
 test("managed Python route pins the resolved tool and preserves raw logs", () => {
-  const root = fs.mkdtempSync(path.join(process.cwd(), "tmp", "managed-python-route-"));
+  const root = fs.mkdtempSync(
+    path.join(ensureIgnoredTmpParent(path.resolve(process.cwd())), "managed-python-route-"),
+  );
   const outputRoot = path.join(root, "run");
   fs.mkdirSync(outputRoot, { mode: 0o700 });
   try {
@@ -710,7 +722,9 @@ test("managed Python route pins the resolved tool and preserves raw logs", () =>
 });
 
 test("managed Bun route uses the pinned literal script invocation", () => {
-  const root = fs.mkdtempSync(path.join(process.cwd(), "tmp", "managed-bun-route-"));
+  const root = fs.mkdtempSync(
+    path.join(ensureIgnoredTmpParent(path.resolve(process.cwd())), "managed-bun-route-"),
+  );
   const outputRoot = path.join(root, "run");
   fs.mkdirSync(outputRoot, { mode: 0o700 });
   try {
