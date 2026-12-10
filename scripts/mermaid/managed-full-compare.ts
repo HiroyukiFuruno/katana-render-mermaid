@@ -28,6 +28,7 @@ import {
   verifyNativeBuildReceipt,
 } from "./native-build-receipt";
 import { captureNativeSourceManifest } from "./native-source-manifest";
+import { mermaidOwnerProfile } from "./owner-profile";
 import { physicalFileIdentity, RasterComparisonBinding } from "./raster-comparison-binding";
 import { type RasterFileIdentity, sameRasterFileIdentity } from "./raster-production-binding";
 
@@ -213,12 +214,16 @@ function buildNativeCli(
   const response = parseChildJson<BuildResponse>(result, "managed native build producer");
   const summary = verifyNativeBuildReceipt(
     response.receipt,
-    path.join(path.dirname(response.receipt), "frozen/krr"),
+    managedFrozenBinaryPath(response.receipt),
     request.runtime.path,
     request.repositoryRoot,
   );
   assertCallerSourceBinding(summary, sourceDigest, sourceFiles);
   return { receiptPath: response.receipt, binaryPath: summary.binaryPath };
+}
+
+export function managedFrozenBinaryPath(receiptPath: string): string {
+  return path.join(path.dirname(receiptPath), "frozen", mermaidOwnerProfile.binaryName);
 }
 
 export function assertCallerSourceBinding(

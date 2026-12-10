@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import path from "node:path";
+import { managedFrozenBinaryPath } from "./managed-full-compare";
 import { fileSha256 } from "./mermaid-pair-manifest";
 import { verifyNativeBuildReceipt } from "./native-build-receipt";
 import { createManagedReaderFixture } from "./native-cli-managed-build-test-fixture";
@@ -87,7 +88,8 @@ describe("managed native CLI frozen build receipts", () => {
     "v4 retains the selected Cargo proof with the original %s",
     (state) => {
       withFrozenReceipt(f, "valid", (retained) => {
-        withOrigin(f, state, () => expect(verify(retained).binaryPath).toBe(retained));
+        const selected = managedFrozenBinaryPath(f.receiptPath);
+        withOrigin(f, state, () => expect(verify(selected).binaryPath).toBe(retained));
       });
     },
   );
