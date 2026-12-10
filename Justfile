@@ -13,6 +13,7 @@ export __CARGO_TEMPORARY_BUILD_DIR_NEW_LAYOUT_OPT_OUT := "1"
 export RUSTFLAGS := env_var_or_default("RUSTFLAGS", "-D warnings")
 export CARGO := env_var_or_default("CARGO", RTK_PROXY_CMD + "cargo")
 CARGO_BUILD := "python3 " + quote(REPO_ROOT + "/scripts/build/run_capacity_guard.py") + " --retain-build-profile debug -- " + CARGO
+KRR_BIN := env_var_or_default("KRR_BIN", REPO_ROOT + "/target/debug/mermaid" + if os() == "windows" { ".exe" } else { "" })
 MERMAID_JS := env_var_or_default("MERMAID_JS", "vendor/mermaid/12.3.0-krr.pr6823.1/mermaid.min.js")
 MERMAID_ZENUML_JS := env_var_or_default("MERMAID_ZENUML_JS", "vendor/mermaid-zenuml/1.0.1/mermaid-zenuml.min.js")
 export KRR_BUILD_RECEIPT := env_var_or_default("KRR_BUILD_RECEIPT", "")
@@ -20,12 +21,23 @@ export MERMAID_RASTER_SESSION_CONFIG := env_var_or_default("MERMAID_RASTER_SESSI
 export MERMAID_RASTER_SESSION_CONFIG_SHA := env_var_or_default("MERMAID_RASTER_SESSION_CONFIG_SHA", "")
 export MERMAID_RASTER_BINDING_CONFIG := env_var_or_default("MERMAID_RASTER_BINDING_CONFIG", "")
 export MERMAID_RASTER_BINDING_CONFIG_SHA := env_var_or_default("MERMAID_RASTER_BINDING_CONFIG_SHA", "")
+MERMAID_RASTER_SESSION_CONFIG_EN := env_var_or_default("MERMAID_RASTER_SESSION_CONFIG_EN", "")
+MERMAID_RASTER_SESSION_CONFIG_SHA_EN := env_var_or_default("MERMAID_RASTER_SESSION_CONFIG_SHA_EN", "")
+MERMAID_RASTER_BINDING_CONFIG_EN := env_var_or_default("MERMAID_RASTER_BINDING_CONFIG_EN", "")
+MERMAID_RASTER_BINDING_CONFIG_SHA_EN := env_var_or_default("MERMAID_RASTER_BINDING_CONFIG_SHA_EN", "")
+MERMAID_RASTER_SESSION_CONFIG_JA := env_var_or_default("MERMAID_RASTER_SESSION_CONFIG_JA", "")
+MERMAID_RASTER_SESSION_CONFIG_SHA_JA := env_var_or_default("MERMAID_RASTER_SESSION_CONFIG_SHA_JA", "")
+MERMAID_RASTER_BINDING_CONFIG_JA := env_var_or_default("MERMAID_RASTER_BINDING_CONFIG_JA", "")
+MERMAID_RASTER_BINDING_CONFIG_SHA_JA := env_var_or_default("MERMAID_RASTER_BINDING_CONFIG_SHA_JA", "")
 
 mermaid-build:
     unset OLDPWD; {{CARGO_BUILD}} build -p katana-render-mermaid
 
 macos-browser-contract-test:
     bun run --bun node_modules/playwright/cli.js test --config scripts/mermaid/playwright.macos.config.ts
+
+mermaid-browser-geometry-test:
+    bun run --bun node_modules/playwright/cli.js test --config scripts/mermaid/playwright.geometry.config.ts
 
 rust-facts-host-prebuild: capacity-admission rust-facts-host-sources
     bun scripts/mermaid/native-cli-rust-facts-host.ts prepare {{quote(REPO_ROOT)}} {{quote(REPO_ROOT + "/tmp/quality/rust-facts-host/current/receipt.json")}}
