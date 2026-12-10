@@ -18,6 +18,11 @@ default-members = ["."]
 syn = { version = "3", features = ["full", "visit"] }
 object = { version = "0.41.0", default-features = false, features = ["read", "std"] }
 
+[profile.krr-coverage]
+inherits = "dev"
+debug = 0
+incremental = false
+
 [lib]
 path = "src/lib.rs"
 
