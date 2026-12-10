@@ -121,6 +121,16 @@ jobs:
           (cd "${{ github.workspace }}/html-owner" && bun install --frozen-lockfile)
           rtk proxy cargo fetch --locked
 
+      - name: Admit Mermaid capacity state
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -o noclobber
+          umask 077
+          stdout="$RUNNER_TEMP/mermaid-capacity-admission.stdout"
+          stderr="$RUNNER_TEMP/mermaid-capacity-admission.stderr"
+          just capacity-admission >"$stdout" 2>"$stderr"
+
       - name: Install Chromium for the Mermaid owner
         run: bun run --bun node_modules/playwright/cli.js install chromium
 
