@@ -6,6 +6,7 @@ rust-version = "1.96.0"
 license = "MIT"
 description = "KatanA Mermaid and ZenUML rendering engine."
 repository = "https://github.com/HiroyukiFuruno/katana-render-mermaid"
+exclude = ["tests/fixtures/mermaid/**/official-light/**/*.png", "tests/fixtures/mermaid/**/official-dark/**/*.png"]
 publish = false
 
 [workspace]
