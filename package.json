@@ -5,7 +5,7 @@
   "devDependencies": {
     "@xmldom/xmldom": "0.9.12",
     "katana-diagram-bridge-scripts": "github:HiroyukiFuruno/katana-svg-engine#a77af8ace07f1b2af0c35fac0a620a46aa02c462",
-    "katana-render-validation": "github:HiroyukiFuruno/katana-render-validation#662bf598ad9afee06615565961071a43118a7cd0",
+    "katana-render-validation": "github:HiroyukiFuruno/katana-render-validation#e4cf0c8bba292b5100b26ef594eb2165161180fd",
     "p-map": "7.1.2",
     "parse5": "8.1.1",
     "playwright": "1.65.2",

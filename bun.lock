@@ -7,7 +7,7 @@
       "devDependencies": {
         "@xmldom/xmldom": "0.9.12",
         "katana-diagram-bridge-scripts": "github:HiroyukiFuruno/katana-svg-engine#a77af8ace07f1b2af0c35fac0a620a46aa02c462",
-        "katana-render-validation": "github:HiroyukiFuruno/katana-render-validation#662bf598ad9afee06615565961071a43118a7cd0",
+        "katana-render-validation": "github:HiroyukiFuruno/katana-render-validation#e4cf0c8bba292b5100b26ef594eb2165161180fd",
         "p-map": "7.1.2",
         "parse5": "8.1.1",
         "playwright": "1.65.2",
@@ -160,7 +160,7 @@
 
     "katana-diagram-bridge-scripts": ["katana-diagram-bridge-scripts@github:HiroyukiFuruno/katana-svg-engine#a77af8a", { "dependencies": { "@rollup/plugin-commonjs": "29.1.0", "@rollup/plugin-node-resolve": "16.0.3", "@rollup/plugin-swc": "0.4.1", "@swc/core": "1.16.30", "acorn": "8.19.0", "css-tree": "3.2.1", "katana-render-validation": "github:HiroyukiFuruno/katana-render-validation#20fe608c5d585b31420aac7334e8d4f9855c3555", "magic-string": "1.4.5", "rollup": "4.70.0", "source-map-js": "1.3.0", "terser": "5.51.4", "zod": "4.6.7" } }, "HiroyukiFuruno-katana-svg-engine-a77af8a", "sha512-t1waccnbR1t+Y3w0Z6XbtFfy819zbgp0mO4AUZMBfNn54tPF3ey9gwA67w410zMeWVQJOenRIYLYM9EmZlPaXw=="],
 
-    "katana-render-validation": ["katana-render-validation@github:HiroyukiFuruno/katana-render-validation#662bf59", { "dependencies": { "@swc/core": "1.16.30", "acorn": "8.19.0", "acorn-loose": "8.5.2", "acorn-walk": "8.3.5", "magic-string": "1.4.5", "playwright": "1.65.2", "source-map-js": "1.3.0", "zod": "4.6.7" } }, "HiroyukiFuruno-katana-render-validation-662bf59", "sha512-LUvqVLcz1By5sJ4mYgrR1e2ceIixNLwSlFOwwYn3XoUO2qxGNBLb9G38opoUgfUqyUzwNmJeC4gASs08OyjS9A=="],
+    "katana-render-validation": ["katana-render-validation@github:HiroyukiFuruno/katana-render-validation#e4cf0c8", { "dependencies": { "@swc/core": "1.16.30", "acorn": "8.19.0", "acorn-loose": "8.5.2", "acorn-walk": "8.3.5", "magic-string": "1.4.5", "playwright": "1.65.2", "source-map-js": "1.3.0", "zod": "4.6.7" } }, "HiroyukiFuruno-katana-render-validation-e4cf0c8", "sha512-T+s6M85id1+EjcQzR+R4H3XesmWofMcuTilhoNfVp2k0fxSbQpk9YQNLPy1peHJchmlXJ8nDwEhnsyBaAXw8tw=="],
 
     "magic-string": ["magic-string@1.4.5", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.6.0" } }, "sha512-oLLC2+YvQUfAa+vxoufE/yc1icb87M9iXIRqAoR/2EhE/8cb3SF/+Gi0c2By1B+5Vz2e2vQtUvHiu1+63Znh+w=="],
 

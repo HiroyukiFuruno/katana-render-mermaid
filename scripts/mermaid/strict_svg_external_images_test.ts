@@ -5,6 +5,14 @@ import {
   strictSvgExternalImageUrls,
   waitForStrictSvgExternalImages,
 } from "./strict-svg-external-images";
+import {
+  MERMAID_STRICT_SVG_PROVENANCE_ADAPTER_PATH,
+  SHARED_STRICT_SVG_EXTERNAL_IMAGES_ADAPTER_PATH,
+  SHARED_STRICT_SVG_EXTERNAL_IMAGES_PATH,
+  SHARED_STRICT_SVG_FILE_RECORDS_PATH,
+  SHARED_VALIDATION_PACKAGE_PATH,
+  sharedStrictSvgExternalImagesPaths,
+} from "./strict-svg-external-images-provenance";
 
 class PageHandleStub implements Pick<PageHandle, "evaluate"> {
   readonly evaluations: Array<{ argument: unknown; hasArgument: boolean }> = [];
@@ -25,6 +33,20 @@ class PageHandleStub implements Pick<PageHandle, "evaluate"> {
     return this.results.shift() as Result;
   }
 }
+
+test("strict SVG provenance pins the adapter, shared implementation, and package manifest", () => {
+  const paths = sharedStrictSvgExternalImagesPaths();
+  expect(new Set(paths).size).toBe(paths.length);
+  expect(paths).toEqual([
+    MERMAID_STRICT_SVG_PROVENANCE_ADAPTER_PATH,
+    SHARED_STRICT_SVG_EXTERNAL_IMAGES_ADAPTER_PATH,
+    SHARED_STRICT_SVG_EXTERNAL_IMAGES_PATH,
+    SHARED_STRICT_SVG_FILE_RECORDS_PATH,
+    SHARED_VALIDATION_PACKAGE_PATH,
+    "package.json",
+    "bun.lock",
+  ]);
+});
 
 test("strict SVG image references honor SVG2 href priority and deduplicate identical URLs", () => {
   expect(
