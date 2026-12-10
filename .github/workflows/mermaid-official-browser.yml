@@ -42,6 +42,9 @@ jobs:
           bun test --path-ignore-patterns 'tmp/**'
           ./scripts/mermaid/official_renderer_i18n_test.ts
           ./scripts/mermaid/official_renderer_provenance_test.ts
+          ./scripts/mermaid/official_raw_metrics_diagnostic_test.ts
+          ./scripts/mermaid/dom_css_font_variables_raw_producer_test.ts
+          ./scripts/mermaid/dom_plain_text_mermaid_runtime_test.ts
       - name: Run inherited reference and fixture update regressions
         run: >-
           bun test --path-ignore-patterns 'tmp/**'
