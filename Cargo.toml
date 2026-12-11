@@ -39,8 +39,8 @@ anyhow = "1"
 clap = { version = "4", features = ["derive"] }
 katana-render-contract = { version = "=0.1.0" }
 katana-render-support = { version = "=0.1.0" }
-katana-diagram-bridge = { version = "=0.1.0" }
-katana-svg-engine = { version = "=0.4.26" }
+katana-diagram-bridge = { version = "0.1.1" }
+katana-svg-engine = { version = "0.4.27" }
 moka = { version = "0.12.16", features = ["sync"] }
 tracing = "0.1"
 brotli-decompressor = "6.4.2"
@@ -53,7 +53,7 @@ katana-js-runtime = { version = "=0.1.0" }
 [dev-dependencies]
 image = { version = "0.25", default-features = false, features = ["png"] }
 katana-render-support = { version = "=0.1.0", features = ["test-support"] }
-katana-svg-engine = { version = "=0.4.26", features = ["test-support"] }
+katana-svg-engine = { version = "0.4.27", features = ["test-support"] }
 rstest = { version = "0.29.1", default-features = false }
 tempfile = "=3.27.0"
 xml = "=1.4.0"
