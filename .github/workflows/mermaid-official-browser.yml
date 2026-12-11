@@ -33,6 +33,8 @@ jobs:
         run: bun run --bun node_modules/playwright/cli.js install chromium
       - name: Run the inherited raster process evidence tests
         run: python3 -B -m unittest scripts/mermaid/produce_raster_process_evidence_test.py
+      - name: Run inherited raster session contract regressions
+        run: python3 -B -m unittest scripts/mermaid/mermaid_just_raster_session_contract_test.py
       - name: Run inherited native build producer regressions
         run: python3 -B -m unittest discover -s scripts/mermaid -p native_cli_build_producer_test.py --failfast
       - name: Run inherited managed native build receipt regressions
