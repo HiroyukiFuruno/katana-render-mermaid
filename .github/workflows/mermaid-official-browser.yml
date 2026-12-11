@@ -29,16 +29,37 @@ jobs:
         with:
           python-version: '3.13'
       - run: bun install --frozen-lockfile
+      - name: Install Chromium for the macOS official producer browser test
+        run: bun run --bun node_modules/playwright/cli.js install chromium
       - name: Run the inherited raster process evidence tests
         run: python3 -B -m unittest scripts/mermaid/produce_raster_process_evidence_test.py
+      - name: Run inherited raster session contract regressions
+        run: python3 -B -m unittest scripts/mermaid/mermaid_just_raster_session_contract_test.py
+      - name: Run inherited native build producer regressions
+        run: python3 -B -m unittest discover -s scripts/mermaid -p native_cli_build_producer_test.py --failfast
       - name: Run inherited managed native build receipt regressions
         run: >-
           bun test --path-ignore-patterns 'tmp/**'
           ./scripts/mermaid/native_cli_managed_build_test.ts
           ./scripts/mermaid/native_cli_managed_build_reader_test.ts
           ./scripts/mermaid/native_cli_managed_frozen_build_test.ts
-      - name: Install Chromium for the macOS official producer browser test
-        run: bun run --bun node_modules/playwright/cli.js install chromium
+      - name: Run inherited official renderer source and provenance regressions
+        run: >-
+          bun test --path-ignore-patterns 'tmp/**'
+          ./scripts/mermaid/official_renderer_i18n_test.ts
+          ./scripts/mermaid/official_renderer_provenance_test.ts
+          ./scripts/mermaid/official_raw_metrics_diagnostic_test.ts
+          ./scripts/mermaid/dom_css_font_variables_raw_producer_test.ts
+          ./scripts/mermaid/dom_plain_text_mermaid_runtime_test.ts
+      - name: Run inherited reference and fixture update regressions
+        run: >-
+          bun test --path-ignore-patterns 'tmp/**'
+          ./scripts/mermaid/official_reference_mode_test.ts
+          ./scripts/mermaid/class_reference_gate_test.ts
+          ./scripts/mermaid/class_reference_integrity_test.ts
+          ./scripts/mermaid/diagram_update_fixtures_test.ts
+          ./scripts/mermaid/diagram_update_markdown_assets_test.ts
+          ./scripts/mermaid/diagram_update_markdown_reference_test.ts
       - name: Install ImageMagick for the macOS browser test
         run: brew install imagemagick
       - name: Run the inherited score and SVG raster input regressions
@@ -46,6 +67,11 @@ jobs:
           bun test --path-ignore-patterns 'tmp/**'
           ./scripts/mermaid/rasterize_svg_fonts_test.ts
           ./scripts/mermaid/rasterize_svg_input_test.ts
+          ./scripts/mermaid/raster_producer_observation_test.ts
+          ./scripts/mermaid/raster_production_binding_test.ts
+          ./scripts/mermaid/strict_svg_external_images_test.ts
+          ./scripts/mermaid/svg_normalizer_general_contract_test.ts
+          ./scripts/mermaid/svg_sequence_activation_fixes_test.ts
           ./scripts/mermaid/reference_score_policy_test.ts
           ./scripts/mermaid/reference_svg_geometry_test.ts
           ./scripts/mermaid/native_frame_build_proof_test.ts
@@ -57,6 +83,8 @@ jobs:
           ./scripts/mermaid/native_render_provenance_test.ts
           ./scripts/mermaid/reference_pair_repository_test.ts
           ./scripts/mermaid/reference_pair_strict_provenance_test.ts
+          ./scripts/mermaid/mermaid_pair_manifest_test.ts
+          ./scripts/mermaid/split_markdown_fixtures_test.ts
           ./scripts/mermaid/reference_score_connection_test.ts
           ./scripts/mermaid/svg-marker-browser-capture_test.ts
           ./scripts/mermaid/managed_full_compare_test.ts

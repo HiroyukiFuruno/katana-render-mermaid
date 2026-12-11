@@ -1,19 +1,18 @@
-import { MERMAID_RUNTIME_ENTRYPOINT } from "#mermaid/runtime_entrypoint";
-import { SharedDomFragments } from "#shared/dom_fragments";
 import {
   RuntimeBundleDefinition,
-  type RuntimeFragment,
   RuntimeFragmentFactory,
-} from "#shared/runtime_bundle";
+  type RuntimeFragment,
+} from "katana-diagram-bridge-scripts/bundle/runtime_bundle";
+import { MERMAID_RUNTIME_ENTRYPOINT } from "./runtime_entrypoint";
 
-const MERMAID_JS_RUNTIME = "crates/katana-render-runtime/src/markdown/mermaid_renderer/js_runtime";
+const MERMAID_JS_RUNTIME = "src/markdown/mermaid_renderer/js_runtime";
 
 export const MermaidRuntimeBundleDefinition = {
-  create(): RuntimeBundleDefinition {
+  create(sharedDomFragments: readonly RuntimeFragment[]): RuntimeBundleDefinition {
     return new RuntimeBundleDefinition(
       "mermaid",
       "mermaid-runtime.min.js",
-      [...SharedDomFragments.all(), ...mermaidRuntimeFragments()],
+      [...sharedDomFragments, ...mermaidRuntimeFragments()],
       MERMAID_RUNTIME_ENTRYPOINT,
     );
   },

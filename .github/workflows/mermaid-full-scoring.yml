@@ -1,6 +1,8 @@
 name: Mermaid full score
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       html-commit:
@@ -35,11 +37,80 @@ jobs:
           path: mermaid-owner
           persist-credentials: false
 
+      - name: Install Python 3.13
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+
+      - name: Install locked Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: mermaid-owner/.node-version
+
+      - name: Select the HTML owner revision
+        id: html-source
+        env:
+          REQUESTED_HTML_COMMIT: ${{ inputs.html-commit }}
+        run: |
+          python3 -B - <<'PY'
+          import hashlib
+          import io
+          import json
+          import os
+          import re
+          import tarfile
+          from pathlib import Path
+          from urllib.request import urlopen
+
+          commit = os.environ["REQUESTED_HTML_COMMIT"]
+          if os.environ["GITHUB_EVENT_NAME"] == "push":
+              release_path = Path("scripts/mermaid/full-scoring-html-release.json")
+              release = json.loads(release_path.read_text(encoding="utf-8"))
+              if (
+                  not isinstance(release, dict)
+                  or set(release) != {"crate", "version", "commit", "sha256"}
+                  or any(not isinstance(value, str) for value in release.values())
+                  or release["crate"] != "katana-render-html"
+                  or re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", release["version"]) is None
+                  or re.fullmatch(r"[0-9a-f]{64}", release["sha256"]) is None
+              ):
+                  raise SystemExit("Invalid HTML crate release pin")
+              commit = release["commit"]
+              package = f'{release["crate"]}-{release["version"]}'
+              index_url = "https://index.crates.io/ka/ta/katana-render-html"
+              with urlopen(index_url, timeout=30) as index:
+                  versions = [json.loads(line) for line in index if line.strip()]
+              matches = [entry for entry in versions if entry.get("vers") == release["version"]]
+              if len(matches) != 1 or not (
+                  matches[0].get("name") == release["crate"]
+                  and matches[0].get("yanked") is False
+                  and matches[0].get("cksum") == release["sha256"]
+              ):
+                  raise SystemExit("HTML crate release differs from the public registry")
+              with urlopen(f'https://static.crates.io/crates/{release["crate"]}/{package}.crate', timeout=30) as archive:
+                  data = archive.read()
+              if hashlib.sha256(data).hexdigest() != release["sha256"]:
+                  raise SystemExit("Downloaded HTML crate differs from the release pin")
+              with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as archive:
+                  with archive.extractfile(f"{package}/.cargo_vcs_info.json") as receipt:
+                      source = json.load(receipt)
+              if (
+                  source.get("path_in_vcs") != ""
+                  or source.get("git", {}).get("dirty", False) is not False
+                  or source.get("git", {}).get("sha1") != commit
+              ):
+                  raise SystemExit("HTML crate source differs from the release pin")
+          if not isinstance(commit, str) or re.fullmatch(r"[0-9a-f]{40}", commit) is None:
+              raise SystemExit("An exact HTML owner revision is required")
+          with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
+              output.write(f"commit={commit}\n")
+          PY
+
       - name: Check out the exact HTML owner commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: HiroyukiFuruno/katana-render-html
-          ref: ${{ inputs.html-commit }}
+          ref: ${{ steps.html-source.outputs.commit }}
           path: html-owner
           fetch-depth: 0
           persist-credentials: false
@@ -54,7 +125,7 @@ jobs:
       - name: Verify the HTML owner is an ancestor of protected main
         working-directory: ${{ github.workspace }}/html-owner
         env:
-          HTML_COMMIT: ${{ inputs.html-commit }}
+          HTML_COMMIT: ${{ steps.html-source.outputs.commit }}
         run: |
           set -euo pipefail
           [[ "$HTML_COMMIT" =~ ^[0-9a-f]{40}$ ]]
@@ -80,11 +151,6 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: '1.4.5'
-
-      - name: Install Python 3.13
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.13'
 
       - name: Install pinned uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -187,7 +253,7 @@ jobs:
       - name: Prepare the managed full-score request
         env:
           CONTROL: ${{ steps.control.outputs.path }}
-          HTML_COMMIT: ${{ inputs.html-commit }}
+          HTML_COMMIT: ${{ steps.html-source.outputs.commit }}
         run: |
           set -euo pipefail
           html_proof="$CONTROL/html-frame-proof.stdout"
@@ -218,7 +284,7 @@ jobs:
       - name: Produce the safe public full-score proof
         env:
           CONTROL: ${{ steps.control.outputs.path }}
-          HTML_COMMIT: ${{ inputs.html-commit }}
+          HTML_COMMIT: ${{ steps.html-source.outputs.commit }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"

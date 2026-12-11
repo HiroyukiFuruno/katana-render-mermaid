@@ -33,6 +33,30 @@ MERMAID_RASTER_BINDING_CONFIG_SHA_JA := env_var_or_default("MERMAID_RASTER_BINDI
 mermaid-build:
     unset OLDPWD; {{CARGO_BUILD}} build -p katana-render-mermaid
 
+# 所有する依存を更新し、公開済みの描画クレートと共通検証の固定版を維持する。
+update:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    rustup update stable
+    node_version="$(curl --fail --silent --show-error --location --max-time 60 https://nodejs.org/dist/index.json |
+      python3 -c '
+    import json, re, sys
+    releases = (entry["version"][1:] for entry in json.load(sys.stdin))
+    stable = (version for version in releases if re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version))
+    print(max(stable, key=lambda version: tuple(map(int, version.split(".")))))
+    ')"
+    if [[ "$(node --version)" != "v$node_version" ]]; then
+      [[ "$(npm exec --yes --package="node@$node_version" -- node --version)" == "v$node_version" ]]
+    fi
+    # objectの版は共通Rust Factsの固定版と合わせる。
+    {{CARGO}} +stable upgrade --incompatible allow --pinned allow \
+      --exclude katana-diagram-bridge --exclude katana-js-runtime --exclude katana-render-contract \
+      --exclude katana-render-support --exclude katana-svg-engine --exclude object
+    {{CARGO}} +stable update
+    bun update --latest '!katana-diagram-bridge-scripts' '!katana-render-validation'
+    bun install --frozen-lockfile
+    printf '%s\n' "$node_version" > .node-version
+
 macos-browser-contract-test:
     bun run --bun node_modules/playwright/cli.js test --config scripts/mermaid/playwright.macos.config.ts
 

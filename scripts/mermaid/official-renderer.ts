@@ -41,6 +41,7 @@ import {
 } from "./raster-capture-observation";
 import type { RasterProductionSession } from "./raster-production-session";
 import { waitForStrictSvgExternalImages } from "./strict-svg-external-images";
+import { sharedStrictSvgExternalImagesPaths } from "./strict-svg-external-images-provenance";
 
 export { expandHome } from "./official-renderer-i18n";
 
@@ -300,7 +301,7 @@ export class OfficialMermaidRenderer {
           ...shared,
           "scripts/mermaid/official-reference-mode.ts",
           "scripts/mermaid/raster-capture-observation.ts",
-          "scripts/mermaid/strict-svg-external-images.ts",
+          ...sharedStrictSvgExternalImagesPaths(),
           "scripts/mermaid/diagram_theme.ts",
           "scripts/mermaid/diagram_update_fixtures.ts",
         ]
