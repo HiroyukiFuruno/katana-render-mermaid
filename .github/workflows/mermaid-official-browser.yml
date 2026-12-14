@@ -27,7 +27,7 @@ jobs:
           tool: just
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.13'
+          python-version-file: .python-version
       - run: bun install --frozen-lockfile
       - name: Install Chromium for the macOS official producer browser test
         run: bun run --bun node_modules/playwright/cli.js install chromium
