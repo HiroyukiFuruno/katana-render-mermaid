@@ -187,6 +187,9 @@ jobs:
           (cd "${{ github.workspace }}/html-owner" && bun install --frozen-lockfile)
           rtk proxy cargo fetch --locked
 
+      - name: Run inherited native observation contracts
+        run: python3 -B -m unittest discover -s scripts/build -p 'cargo_capacity_guard_native_cli_contract_test.py'
+
       - name: Admit Mermaid capacity state
         shell: bash
         run: |
