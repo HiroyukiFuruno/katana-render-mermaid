@@ -104,6 +104,46 @@ G-->H
   ]);
 });
 
+test("コード例の図と見出しを無視し、実際の図の見出しを保持する", () => {
+  const markdown = [
+    "## Diagrams",
+    "````markdown",
+    "## Fake heading",
+    "```mermaid",
+    "flowchart LR",
+    "X-->Y",
+    "```",
+    "### Another fake heading",
+    "`````",
+    "~~~mermaid",
+    "flowchart LR",
+    "A-->B",
+    "~~~",
+  ].join("\n");
+
+  expect(MarkdownMermaidFixtures.from(markdown)).toEqual([
+    {
+      fileName: "01-diagrams.md",
+      title: "Diagrams",
+      source: "flowchart LR\nA-->B",
+    },
+  ]);
+});
+
+test("閉じていない別言語のコードブロックは末尾まで走査対象に含めない", () => {
+  const markdown = [
+    "~~~~text",
+    "```",
+    "## Fake heading",
+    "~~~mermaid",
+    "flowchart LR",
+    "X-->Y",
+    "~~~",
+  ].join("\n");
+
+  expect(MarkdownMermaidFixtures.from(markdown)).toEqual([]);
+});
+
 function firstFixture(fixtures: ReturnType<typeof MarkdownMermaidFixtures.from>) {
   const fixture = fixtures.at(0);
   if (fixture === undefined) {

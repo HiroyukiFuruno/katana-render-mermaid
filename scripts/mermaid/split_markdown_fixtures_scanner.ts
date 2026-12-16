@@ -14,13 +14,6 @@ type ScannerLineHandler = (
 
 type HeadingApplier = (heading: HeadingState, title: string) => HeadingState;
 
-type FenceHandler = (scanner: MarkdownMermaidScanner, lines: string[], index: number) => void;
-
-interface MermaidBlock {
-  source: string;
-  endIndex: number;
-}
-
 export class MarkdownMermaidScanner {
   private fixtures: MarkdownMermaidFixture[] = [];
   private skipUntilIndex = -1;
@@ -74,27 +67,20 @@ export class MarkdownMermaidScanner {
   ) {}
 
   private scanFenceLine(lines: string[], index: number, line: string) {
-    MarkdownMermaidScanner.fenceHandler(FenceLine.isStart(line))(this, lines, index);
-  }
-
-  private static fenceHandlers(): FenceHandler[] {
-    return [MarkdownMermaidScanner.keepLine, MarkdownMermaidScanner.pushFenceBlock];
-  }
-
-  private static fenceHandler(isStart: boolean): FenceHandler {
-    const handler = MarkdownMermaidScanner.fenceHandlers().at(Number(isStart));
-    if (handler === undefined) {
-      throw new Error("Mermaid scanner fence handler is missing");
+    const fence = FenceLine.opening(line);
+    if (fence === undefined) {
+      return;
     }
-    return handler;
-  }
-
-  private static keepLine(_scanner: MarkdownMermaidScanner, _lines: string[], _index: number) {}
-
-  private static pushFenceBlock(scanner: MarkdownMermaidScanner, lines: string[], index: number) {
-    const block = MermaidFenceBlock.read(lines, index);
-    scanner.fixtures.push(MarkdownMermaidFixtureFactory.from(scanner.heading, block.source));
-    scanner.skipUntilIndex = block.endIndex;
+    this.skipUntilIndex = FenceLine.endIndex(lines, index + 1, fence.marker);
+    if (!fence.isMermaid) {
+      return;
+    }
+    assert(this.skipUntilIndex < lines.length, `Mermaid fence is not closed at line ${index + 1}`);
+    const source = lines
+      .slice(index + 1, this.skipUntilIndex)
+      .join("\n")
+      .trim();
+    this.fixtures.push(MarkdownMermaidFixtureFactory.from(this.heading, source));
   }
 
   private updateHeading(line: string) {
@@ -178,40 +164,27 @@ class HeadingLine {
   }
 }
 
-const MermaidFenceBlock = {
-  read(lines: string[], startIndex: number): MermaidBlock {
-    const marker = FenceLine.marker(MermaidFenceBlock.lineAt(lines, startIndex));
-    const endOffset = lines.slice(startIndex + 1).findIndex((line) => line.trim() === marker);
-    assert(endOffset >= 0, `Mermaid fence is not closed at line ${startIndex + 1}`);
-    const endIndex = startIndex + 1 + endOffset;
-    return {
-      source: lines
-        .slice(startIndex + 1, endIndex)
-        .join("\n")
-        .trim(),
-      endIndex,
-    };
-  },
-
-  lineAt(lines: string[], index: number): string {
-    const line = lines.at(index);
-    if (line === undefined) {
-      throw new Error(`Mermaid fence line is missing: ${index}`);
-    }
-    return line;
-  },
-};
-
 const FenceLine = {
-  isStart(line: string): boolean {
-    return /^(`{3,}|~{3,})mermaid\b/.test(line.trim());
+  opening(line: string): { marker: string; isMermaid: boolean } | undefined {
+    const [, marker, info] = line.trim().match(/^(`{3,}|~{3,})(.*)$/) ?? [];
+    if (marker === undefined || info === undefined || (marker.startsWith("`") && info.includes("`"))) {
+      return undefined;
+    }
+    return { marker, isMermaid: /^mermaid\b/.test(info.trimStart()) };
   },
 
-  marker(line: string): string {
-    const match = line.trim().match(/^(`{3,}|~{3,})/);
-    assert(match, `Invalid Mermaid fence: ${line}`);
-    const marker = match.at(1);
-    assert(marker, `Invalid Mermaid fence marker: ${line}`);
-    return marker;
+  endIndex(lines: string[], start: number, marker: string): number {
+    for (let index = start; index < lines.length; index += 1) {
+      const line = lines[index];
+      if (line !== undefined && FenceLine.closes(line, marker)) {
+        return index;
+      }
+    }
+    return lines.length;
+  },
+
+  closes(line: string, marker: string): boolean {
+    const closing = line.trim();
+    return closing.length >= marker.length && closing.startsWith(marker) && /^(?:`+|~+)$/.test(closing);
   },
 };
