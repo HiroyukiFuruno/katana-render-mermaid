@@ -27,6 +27,7 @@ import { RasterProductionSession } from "./raster-production-session";
 import { SvgSourceFonts } from "./rasterize_svg_fonts";
 import { SvgRasterizeInput } from "./rasterize_svg_input";
 import { waitForStrictSvgExternalImages } from "./strict-svg-external-images";
+import { sharedStrictSvgExternalImagesRuntimePaths } from "./strict-svg-external-images-provenance";
 import { rasterCaptureHtml } from "./rasterize-svg-browser";
 
 export { rasterCaptureHtml } from "./rasterize-svg-browser";
@@ -428,11 +429,9 @@ export class SvgBrowserRasterizer {
       path.join(scriptDir, "diagram_theme.ts"),
       path.join(scriptDir, "official-renderer.ts"),
       path.join(scriptDir, "official-reference-mode.ts"),
-      path.join(scriptDir, "strict-svg-external-images.ts"),
+      ...sharedStrictSvgExternalImagesRuntimePaths(),
       path.join(scriptDir, "native-render-provenance.ts"),
       path.join(scriptDir, "diagram_update_fixtures.ts"),
-      path.resolve("package.json"),
-      path.resolve("bun.lock"),
     ];
   }
 

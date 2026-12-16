@@ -17,6 +17,7 @@ import {
 } from "./native-classic-capture";
 import { spawnNativeCli } from "./native-cli-process";
 import { type NativeRenderBatchResult, renderNativeFixtureBatch } from "./native-render-batch";
+import { sharedStrictSvgExternalImagesPaths } from "./strict-svg-external-images-provenance";
 
 import {
   parseNativeRenderOptions,
@@ -661,10 +662,8 @@ function captureCodePins(): FileRecord[] {
     "scripts/mermaid/raster-production-binding.ts",
     "scripts/mermaid/reference-compare.ts",
     "scripts/mermaid/reference_pair_repository.ts",
-    "scripts/mermaid/strict-svg-external-images.ts",
+    ...sharedStrictSvgExternalImagesPaths(),
     "scripts/mermaid/svg-viewbox-size.ts",
-    "package.json",
-    "bun.lock",
   ];
   return relativePaths.map((relativePath) => currentFileRecord(path.resolve(relativePath)));
 }

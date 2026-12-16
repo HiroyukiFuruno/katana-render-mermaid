@@ -47,8 +47,8 @@ async function captureOfficialRaster(root: string): Promise<CapturedRaster> {
   const fixture = new FixtureRepository(path.resolve("tests/fixtures/mermaid/en")).read(
     "08-02-c4-context-full.md",
   );
-  const observerPython = Bun.which("python3.13");
-  if (!observerPython) throw new Error("Python 3.13 is required for the macOS browser observer");
+  const observerPython = Bun.which("python3");
+  if (!observerPython) throw new Error("python3 must be on PATH for the macOS browser observer");
   const assets = resolveOfficialRendererAssetInputs([], process.env, process.cwd(), os.homedir());
   const endpointPaths = [
     ["producer", "scripts/mermaid/official-renderer.ts"],
