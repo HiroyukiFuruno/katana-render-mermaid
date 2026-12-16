@@ -51,6 +51,8 @@ jobs:
           ./scripts/mermaid/official_raw_metrics_diagnostic_test.ts
           ./scripts/mermaid/dom_css_font_variables_raw_producer_test.ts
           ./scripts/mermaid/dom_plain_text_mermaid_runtime_test.ts
+      - name: Install ImageMagick for the macOS browser test
+        run: brew install imagemagick
       - name: Run inherited reference and fixture update regressions
         run: >-
           bun test --path-ignore-patterns 'tmp/**'
@@ -60,8 +62,6 @@ jobs:
           ./scripts/mermaid/diagram_update_fixtures_test.ts
           ./scripts/mermaid/diagram_update_markdown_assets_test.ts
           ./scripts/mermaid/diagram_update_markdown_reference_test.ts
-      - name: Install ImageMagick for the macOS browser test
-        run: brew install imagemagick
       - name: Run the inherited score and SVG raster input regressions
         run: >-
           bun test --path-ignore-patterns 'tmp/**'
