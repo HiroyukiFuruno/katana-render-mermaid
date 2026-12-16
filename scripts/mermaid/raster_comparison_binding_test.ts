@@ -24,8 +24,13 @@ import { rawHtmlSvgViewBoxSize, svgViewBoxSize } from "./svg-viewbox-size";
 
 // この合成fixtureは外部信頼境界の拒否検査専用で、実producerの観測証拠には使わない。
 const configuredFixtureRoot = process.env.MERMAID_RASTER_BINDING_TEST_ROOT;
-const allowedFixtureParents = [fs.realpathSync(os.tmpdir()), fs.realpathSync(path.resolve("tmp"))];
-let fixtureParent = fs.realpathSync(os.tmpdir());
+const systemTmp = fs.realpathSync(os.tmpdir());
+const allowedFixtureParents = [systemTmp];
+const repositoryTmp = path.resolve("tmp");
+if (fs.existsSync(repositoryTmp) && fs.statSync(repositoryTmp).isDirectory()) {
+  allowedFixtureParents.push(fs.realpathSync(repositoryTmp));
+}
+let fixtureParent = systemTmp;
 if (configuredFixtureRoot !== undefined) {
   if (!path.isAbsolute(configuredFixtureRoot)) {
     throw new Error("MERMAID_RASTER_BINDING_TEST_ROOT must be an absolute existing TMP directory");
