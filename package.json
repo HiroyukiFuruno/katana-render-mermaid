@@ -2,6 +2,9 @@
   "name": "katana-render-mermaid-validation",
   "private": true,
   "type": "module",
+  "overrides": {
+    "playwright": "$playwright"
+  },
   "devDependencies": {
     "@xmldom/xmldom": "0.9.12",
     "katana-diagram-bridge-scripts": "github:HiroyukiFuruno/katana-svg-engine#a77af8ace07f1b2af0c35fac0a620a46aa02c462",
