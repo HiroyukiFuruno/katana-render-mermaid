@@ -68,6 +68,42 @@ test("空のMermaidブロックはemptyとして残す", () => {
   expect(firstFixture(fixtures).source).toBe("");
 });
 
+test("同じファイル名になる図をすべて残し、他の見出しのファイル名を維持する", () => {
+  const fixtures = MarkdownMermaidFixtures.from(`## 1. Examples
+
+~~~mermaid
+flowchart LR
+A-->B
+~~~
+
+~~~mermaid
+flowchart LR
+C-->D
+~~~
+
+## 1. Examples 2
+
+~~~mermaid
+flowchart LR
+E-->F
+~~~
+
+## 1. Examples
+
+~~~mermaid
+flowchart LR
+G-->H
+~~~
+`);
+
+  expect(fixtures.map(({ fileName, source }) => [fileName, source])).toEqual([
+    ["01-examples.md", "flowchart LR\nA-->B"],
+    ["01-examples--2.md", "flowchart LR\nC-->D"],
+    ["01-examples-2.md", "flowchart LR\nE-->F"],
+    ["01-examples--3.md", "flowchart LR\nG-->H"],
+  ]);
+});
+
 function firstFixture(fixtures: ReturnType<typeof MarkdownMermaidFixtures.from>) {
   const fixture = fixtures.at(0);
   if (fixture === undefined) {
