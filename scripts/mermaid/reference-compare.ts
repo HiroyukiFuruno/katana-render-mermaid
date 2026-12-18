@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { CLASS_REFERENCE_TARGETS, validateScoredClassReferencePair } from "./class-reference-gate";
+import { normalizeForComparison } from "./normalize-comparison";
 import { CliOptions, type CliParsedOptions } from "./reference_compare_options";
 import { prepareReferenceImageOps } from "./reference_image_ops";
 import { ReferencePairRepository } from "./reference_pair_repository";
@@ -19,7 +20,7 @@ class ReferenceCompare {
     const pairs = repository.list(inventory);
     this.assertFreshStrictOutput();
     const magick = prepareReferenceImageOps(this.options);
-    const normalized = pairs.map((pair) => magick.renderPair(pair));
+    const normalized = await normalizeForComparison(pairs, this.options);
     const projectedReference =
       this.options.referenceMode === "strictVendorOriginal" &&
       this.options.referenceScope === "formal"
