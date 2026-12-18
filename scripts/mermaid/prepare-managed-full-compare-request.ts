@@ -4,51 +4,19 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { parseArgs } from "node:util";
-import { z } from "zod";
+import { commit, officialInputsSchema, proofSchema, type FilePin, type OfficialInputs, type Proof } from "./prepare-managed-full-compare-schema";
+import { htmlValidatorPin } from "./prepare-managed-full-compare-html-pin";
 import { captureFontEnvironment } from "katana-render-validation/native-build/font-environment";
 import { captureNativeSourceManifest } from "katana-render-validation/native-build/git-source-manifest";
 import { fileSha256, sha256 } from "katana-render-validation/native-build/file-records";
 import { mermaidOwnerProfile } from "./owner-profile";
 import { resolveOfficialRendererAssetInputs } from "./official-renderer-asset-inputs";
-import { physicalFileIdentity } from "./raster-comparison-binding";
 import {
   assertManagedOutputRoot,
   managedFullCompareRequestSchema,
   validatePinnedInputs,
 } from "./managed-full-compare-input";
 import { readNativeFrameFontContext } from "./native-frame-capture-context";
-
-const digest = z.string().regex(/^[a-f0-9]{64}$/u);
-const commit = z.string().regex(/^[a-f0-9]{40}$/u);
-const absolute = z.string().refine((value) => path.isAbsolute(value) && path.resolve(value) === value);
-const pinSchema = z.object({ path: absolute, sha256: digest }).strict();
-const officialLanguage = z.object({
-  fixtures: absolute,
-  officialTemplate: pinSchema,
-  officialReceipt: pinSchema,
-  officialProcessEvidence: pinSchema,
-  officialPairDirectory: absolute,
-}).strict();
-const officialInputsSchema = z.object({ en: officialLanguage, ja: officialLanguage }).strict();
-const proofSchema = z.object({
-  schema: z.literal("krr-html-candidate-build-proof-result-v1"),
-  buildProofValidated: z.literal(true),
-  htmlPerformanceAcceptance: z.literal("not-evaluated"),
-  bundleManifest: pinSchema,
-  candidateBuildArtifact: pinSchema,
-  candidateProbeBinary: pinSchema,
-  candidateBuildFacts: z.object({
-    binarySha256: digest,
-    sourceHead: commit,
-    sourceSnapshotSha256: digest,
-    lockSha256: digest,
-    buildArtifactSha256: digest,
-    cargoExecutableSha256: digest,
-  }).strict(),
-}).strict();
-type FilePin = z.infer<typeof pinSchema>;
-type OfficialInputs = z.infer<typeof officialInputsSchema>;
-type Proof = z.infer<typeof proofSchema>;
 
 function canonicalDirectory(value: string, label: string): string {
   const resolved = path.resolve(value);
@@ -77,37 +45,6 @@ function pinFile(value: FilePin, label: string): FilePin {
 function writeExclusive(filePath: string, bytes: Buffer): FilePin {
   fs.writeFileSync(filePath, bytes, { flag: "wx", mode: 0o600 });
   return { path: filePath, sha256: sha256(bytes) };
-}
-
-function identityPin(filePath: string) {
-  const identity = physicalFileIdentity(filePath);
-  return {
-    path: identity.path,
-    canonical: identity.canonical,
-    sha256: identity.sha256,
-    size: identity.size,
-    dev: identity.dev,
-    ino: identity.ino,
-    mode: identity.mode,
-  };
-}
-
-function htmlValidatorPin(htmlRoot: string) {
-  const validatorPath = canonicalFile(
-    path.join(htmlRoot, "scripts/release/verify_html_performance_evidence.py"),
-    "HTML validator",
-  );
-  const before = identityPin(validatorPath);
-  const validatorSha = fileSha256(validatorPath);
-  const end = identityPin(validatorPath);
-  if (JSON.stringify(before) !== JSON.stringify(end)) throw new Error("HTML validator changed while being pinned");
-  return {
-    relativePath: "scripts/release/verify_html_performance_evidence.py" as const,
-    path: validatorPath,
-    sha256: validatorSha,
-    before,
-    end,
-  };
 }
 
 function parseOfficialInputs(filePath: string): OfficialInputs {

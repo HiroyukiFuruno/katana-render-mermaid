@@ -58,6 +58,18 @@ def registry(official_inputs: str, html_proof: str) -> dict[str, object]:
     for language in ("en", "ja"):
         lane = json_object(official[language])
         pinned_inputs.extend(lane[name] for name in ("officialTemplate", "officialReceipt", "officialProcessEvidence"))
+        if "officialLayerPlan" in lane:
+            plan_pin = json_object(lane["officialLayerPlan"])
+            pinned_inputs.append(plan_pin)
+            protected_file(plan_pin)
+            plan = read_object(text(plan_pin["path"]))
+            if plan.get("fresh") is not None:
+                fresh = json_object(json_object(plan["fresh"])["role"])
+                pinned_inputs.extend([
+                    lane["officialFreshTemplate"],
+                    {"path": fresh["receiptPath"], "sha256": fresh["receiptSha256"]},
+                    {"path": fresh["processEvidencePath"], "sha256": fresh["processEvidenceSha256"]},
+                ])
     refs = [protected_file(pin) for pin in pinned_inputs]
     if len({text(ref["path"]) for ref in refs}) != len(refs):
         raise ValueError("full-score protected files must have distinct canonical paths")
