@@ -84,12 +84,15 @@ function buildRequest(args: Record<string, string>): { requestSha256: string } {
   const cargo = canonicalFile(args.cargo, "Cargo executable");
   const rustc = canonicalFile(args.rustc, "Rustc executable");
   const python = canonicalFile(args.python, "Python executable");
-  if (
-    proof.candidateBuildFacts.binarySha256 !== proof.candidateProbeBinary.sha256 ||
-    proof.candidateBuildFacts.buildArtifactSha256 !== proof.candidateBuildArtifact.sha256 ||
-    proof.candidateBuildFacts.cargoExecutableSha256 !== fileSha256(cargo)
-  ) {
-    throw new Error("HTML proof facts differ from its public file pins or Cargo pin");
+  const facts = proof.candidateBuildFacts;
+  if (facts.binarySha256 !== proof.candidateProbeBinary.sha256) {
+    throw new Error("HTML proof binary SHA differs from the probe pin");
+  }
+  if (facts.buildArtifactSha256 !== proof.candidateBuildArtifact.sha256) {
+    throw new Error("HTML proof artifact SHA differs from the build pin");
+  }
+  if (facts.cargoExecutableSha256 !== fileSha256(cargo)) {
+    throw new Error("HTML proof Cargo SHA differs from the selected executable");
   }
   const assets = resolveOfficialRendererAssetInputs([], process.env, repositoryRoot, os.homedir());
   const runtime = pinFile({ path: assets.mermaidJs, sha256: fileSha256(assets.mermaidJs) }, "Mermaid runtime");
