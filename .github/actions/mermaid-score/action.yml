@@ -1,0 +1,114 @@
+name: Mermaid full score
+description: Verify the HTML frame and compare all 117 Mermaid fixtures
+inputs:
+  html-commit:
+    description: Verified HTML owner revision
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Prepare private full-score control directory
+      id: control
+      working-directory: mermaid-owner
+      shell: bash
+      run: |
+        set -euo pipefail
+        workspace="$(pwd -P)"
+        parent="$workspace/tmp/quality"
+        mkdir -p "$parent"
+        control="$parent/mermaid-full-score-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+        mkdir -m 700 "$control"
+        printf '%s\n' "path=$control" >> "$GITHUB_OUTPUT"
+
+    - name: Build and verify the HTML native-frame proof
+      working-directory: ${{ github.workspace }}/html-owner
+      env:
+        CONTROL: ${{ steps.control.outputs.path }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        run_id="mermaid-full-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+        just html-native-frame-build-proof "$run_id" >"$CONTROL/html-frame-proof.stdout" 2>"$CONTROL/html-frame-proof.stderr"
+
+    - name: Prepare official full-score inputs
+      env:
+        CONTROL: ${{ steps.control.outputs.path }}
+      working-directory: mermaid-owner
+      shell: bash
+      run: |
+        set -euo pipefail
+        python_path="$(python3 -c 'import os,sys;print(os.path.realpath(sys.executable))')"
+        bun run scripts/mermaid/prepare-official-full-compare.ts \
+          --output "$CONTROL/official-inputs" \
+          --python "$python_path" > "$CONTROL/official-inputs.stdout"
+        test -s "$CONTROL/official-inputs/official-inputs.json"
+
+    - name: Prepare the protected full-score registry
+      env:
+        CONTROL: ${{ steps.control.outputs.path }}
+      working-directory: mermaid-owner
+      shell: bash
+      run: |
+        set -euo pipefail
+        html_proof="$CONTROL/html-frame-proof.stdout"
+        python3 -B scripts/mermaid/prepare_full_score_evidence.py registry \
+          --official-inputs "$CONTROL/official-inputs/official-inputs.json" \
+          --html-proof "$html_proof" \
+          --output "$CONTROL/registry.json"
+
+    - name: Prepare the managed full-score request
+      env:
+        CONTROL: ${{ steps.control.outputs.path }}
+        HTML_COMMIT: ${{ inputs.html-commit }}
+      working-directory: mermaid-owner
+      shell: bash
+      run: |
+        set -euo pipefail
+        html_proof="$CONTROL/html-frame-proof.stdout"
+        cargo_path="$(rustup which cargo)"
+        rustc_path="$(rustup which rustc)"
+        python_path="$(python3 -c 'import os,sys;print(os.path.realpath(sys.executable))')"
+        bun run scripts/mermaid/prepare-managed-full-compare-request.ts \
+          --official-inputs "$CONTROL/official-inputs/official-inputs.json" \
+          --html-root "${{ github.workspace }}/html-owner" \
+          --html-proof "$html_proof" \
+          --html-commit "$HTML_COMMIT" \
+          --protected-registry "$CONTROL/registry.json" \
+          --cargo "$cargo_path" \
+          --rustc "$rustc_path" \
+          --python "$python_path" \
+          --output "$CONTROL/request-owner" \
+          --request "$CONTROL/request.json" > "$CONTROL/request-info.json"
+
+    - name: Run the managed 117-case comparison
+      env:
+        CONTROL: ${{ steps.control.outputs.path }}
+      working-directory: mermaid-owner
+      shell: bash
+      run: |
+        set -euo pipefail
+        request_path="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["path"])' "$CONTROL/request-info.json")"
+        request_sha="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["sha256"])' "$CONTROL/request-info.json")"
+        just mermaid-compare-full-managed "$request_path" "$request_sha" > "$CONTROL/managed.stdout" 2> "$CONTROL/managed.stderr"
+
+    - name: Produce the safe public full-score proof
+      env:
+        CONTROL: ${{ steps.control.outputs.path }}
+        HTML_COMMIT: ${{ inputs.html-commit }}
+      working-directory: mermaid-owner
+      shell: bash
+      run: |
+        set -euo pipefail
+        test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+        python3 -B scripts/mermaid/prepare_full_score_evidence.py publish-proof \
+          --receipt "$CONTROL/managed.stdout" \
+          --html-commit "$HTML_COMMIT" \
+          --mermaid-commit "$GITHUB_SHA" \
+          --output "$CONTROL/public-proof.json"
+
+    - name: Upload only the safe score projection
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: mermaid-full-score-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ steps.control.outputs.path }}/public-proof.json
+        if-no-files-found: error

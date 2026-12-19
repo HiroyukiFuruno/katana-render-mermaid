@@ -51,60 +51,7 @@ jobs:
         id: html-source
         env:
           REQUESTED_HTML_COMMIT: ${{ inputs.html-commit }}
-        run: |
-          python3 -B - <<'PY'
-          import hashlib
-          import io
-          import json
-          import os
-          import re
-          import tarfile
-          from pathlib import Path
-          from urllib.request import urlopen
-
-          commit = os.environ["REQUESTED_HTML_COMMIT"]
-          if os.environ["GITHUB_EVENT_NAME"] == "push":
-              release_path = Path("scripts/mermaid/full-scoring-html-release.json")
-              release = json.loads(release_path.read_text(encoding="utf-8"))
-              if (
-                  not isinstance(release, dict)
-                  or set(release) != {"crate", "version", "commit", "sha256"}
-                  or any(not isinstance(value, str) for value in release.values())
-                  or release["crate"] != "katana-render-html"
-                  or re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", release["version"]) is None
-                  or re.fullmatch(r"[0-9a-f]{64}", release["sha256"]) is None
-              ):
-                  raise SystemExit("Invalid HTML crate release pin")
-              commit = release["commit"]
-              package = f'{release["crate"]}-{release["version"]}'
-              index_url = "https://index.crates.io/ka/ta/katana-render-html"
-              with urlopen(index_url, timeout=30) as index:
-                  versions = [json.loads(line) for line in index if line.strip()]
-              matches = [entry for entry in versions if entry.get("vers") == release["version"]]
-              if len(matches) != 1 or not (
-                  matches[0].get("name") == release["crate"]
-                  and matches[0].get("yanked") is False
-                  and matches[0].get("cksum") == release["sha256"]
-              ):
-                  raise SystemExit("HTML crate release differs from the public registry")
-              with urlopen(f'https://static.crates.io/crates/{release["crate"]}/{package}.crate', timeout=30) as archive:
-                  data = archive.read()
-              if hashlib.sha256(data).hexdigest() != release["sha256"]:
-                  raise SystemExit("Downloaded HTML crate differs from the release pin")
-              with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as archive:
-                  with archive.extractfile(f"{package}/.cargo_vcs_info.json") as receipt:
-                      source = json.load(receipt)
-              if (
-                  source.get("path_in_vcs") != ""
-                  or source.get("git", {}).get("dirty", False) is not False
-                  or source.get("git", {}).get("sha1") != commit
-              ):
-                  raise SystemExit("HTML crate source differs from the release pin")
-          if not isinstance(commit, str) or re.fullmatch(r"[0-9a-f]{40}", commit) is None:
-              raise SystemExit("An exact HTML owner revision is required")
-          with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
-              output.write(f"commit={commit}\n")
-          PY
+        run: python3 -B scripts/mermaid/select_html_release.py
 
       - name: Check out the exact HTML owner commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -187,6 +134,14 @@ jobs:
           (cd "${{ github.workspace }}/html-owner" && bun install --frozen-lockfile)
           rtk proxy cargo fetch --locked
 
+      - name: Verify hard-linked Rustup launchers
+        env:
+          HTML_OWNER_ROOT: ${{ github.workspace }}/html-owner
+        run: python3 -B -m unittest discover -s scripts/mermaid -p score_rustup_test.py
+
+      - name: Bind both owners to the selected Rustup tools
+        run: python3 -B scripts/mermaid/score_rustup.py "$GITHUB_WORKSPACE/html-owner"
+
       - name: Run inherited native observation contracts
         run: python3 -B -m unittest discover -s scripts/build -p 'cargo_capacity_guard_native_cli_contract_test.py'
 
@@ -210,96 +165,7 @@ jobs:
           brew install imagemagick
           just browser-install
 
-      - name: Prepare private full-score control directory
-        id: control
-        shell: bash
-        run: |
-          set -euo pipefail
-          workspace="$(pwd -P)"
-          parent="$workspace/tmp/quality"
-          mkdir -p "$parent"
-          control="$parent/mermaid-full-score-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          mkdir -m 700 "$control"
-          printf '%s\n' "path=$control" >> "$GITHUB_OUTPUT"
-
-      - name: Build and verify the HTML native-frame proof
-        working-directory: ${{ github.workspace }}/html-owner
-        env:
-          CONTROL: ${{ steps.control.outputs.path }}
-        run: |
-          set -euo pipefail
-          run_id="mermaid-full-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          just html-native-frame-build-proof "$run_id" >"$CONTROL/html-frame-proof.stdout" 2>"$CONTROL/html-frame-proof.stderr"
-
-      - name: Prepare official full-score inputs
-        env:
-          CONTROL: ${{ steps.control.outputs.path }}
-        run: |
-          set -euo pipefail
-          python_path="$(python3 -c 'import os,sys;print(os.path.realpath(sys.executable))')"
-          bun run scripts/mermaid/prepare-official-full-compare.ts \
-            --output "$CONTROL/official-inputs" \
-            --python "$python_path" > "$CONTROL/official-inputs.stdout"
-          test -s "$CONTROL/official-inputs/official-inputs.json"
-
-      - name: Prepare the protected full-score registry
-        env:
-          CONTROL: ${{ steps.control.outputs.path }}
-        run: |
-          set -euo pipefail
-          html_proof="$CONTROL/html-frame-proof.stdout"
-          python3 -B scripts/mermaid/prepare_full_score_evidence.py registry \
-            --official-inputs "$CONTROL/official-inputs/official-inputs.json" \
-            --html-proof "$html_proof" \
-            --output "$CONTROL/registry.json"
-
-      - name: Prepare the managed full-score request
-        env:
-          CONTROL: ${{ steps.control.outputs.path }}
-          HTML_COMMIT: ${{ steps.html-source.outputs.commit }}
-        run: |
-          set -euo pipefail
-          html_proof="$CONTROL/html-frame-proof.stdout"
-          cargo_path="$(rustup which cargo)"
-          rustc_path="$(rustup which rustc)"
-          python_path="$(python3 -c 'import os,sys;print(os.path.realpath(sys.executable))')"
-          bun run scripts/mermaid/prepare-managed-full-compare-request.ts \
-            --official-inputs "$CONTROL/official-inputs/official-inputs.json" \
-            --html-root "${{ github.workspace }}/html-owner" \
-            --html-proof "$html_proof" \
-            --html-commit "$HTML_COMMIT" \
-            --protected-registry "$CONTROL/registry.json" \
-            --cargo "$cargo_path" \
-            --rustc "$rustc_path" \
-            --python "$python_path" \
-            --output "$CONTROL/request-owner" \
-            --request "$CONTROL/request.json" > "$CONTROL/request-info.json"
-
-      - name: Run the managed 117-case comparison
-        env:
-          CONTROL: ${{ steps.control.outputs.path }}
-        run: |
-          set -euo pipefail
-          request_path="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["path"])' "$CONTROL/request-info.json")"
-          request_sha="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["sha256"])' "$CONTROL/request-info.json")"
-          just mermaid-compare-full-managed "$request_path" "$request_sha" > "$CONTROL/managed.stdout" 2> "$CONTROL/managed.stderr"
-
-      - name: Produce the safe public full-score proof
-        env:
-          CONTROL: ${{ steps.control.outputs.path }}
-          HTML_COMMIT: ${{ steps.html-source.outputs.commit }}
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          python3 -B scripts/mermaid/prepare_full_score_evidence.py publish-proof \
-            --receipt "$CONTROL/managed.stdout" \
-            --html-commit "$HTML_COMMIT" \
-            --mermaid-commit "$GITHUB_SHA" \
-            --output "$CONTROL/public-proof.json"
-
-      - name: Upload only the safe score projection
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: Verify frames and score all fixtures
+        uses: ./mermaid-owner/.github/actions/mermaid-score
         with:
-          name: mermaid-full-score-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ steps.control.outputs.path }}/public-proof.json
-          if-no-files-found: error
+          html-commit: ${{ steps.html-source.outputs.commit }}
