@@ -9,6 +9,7 @@ on:
       - '.github/actions/mermaid-score/**'
       - 'scripts/mermaid/score_*.py'
       - 'scripts/mermaid/score-native-preflight.ts'
+      - 'scripts/mermaid/score-japanese-preflight.ts'
       - 'scripts/mermaid/native_cli_*.py'
       - 'scripts/mermaid/managed-full-compare*.ts'
       - 'scripts/mermaid/produce_native_cli_build_receipt.py'
@@ -122,10 +123,10 @@ jobs:
         with:
           tool: just
 
-      - name: Install Bash for the managed CLI
+      - name: Install Bash and ImageMagick for CLI and PNG verification
         run: |
           set -euo pipefail
-          brew install bash
+          brew install bash imagemagick
           echo "$(brew --prefix bash)/bin" >> "$GITHUB_PATH"
 
       - name: Install and authenticate RTK 1.3.0
@@ -177,16 +178,18 @@ jobs:
         if: github.event_name == 'pull_request'
         run: just --command python3 -B scripts/hooks/run_locked_command.py --protect-root-producer -- python3 -B scripts/mermaid/score_native_preflight.py
 
-      - name: Install Chromium for the Mermaid owner
-        if: github.event_name != 'pull_request'
-        run: bun run --bun node_modules/playwright/cli.js install chromium
+      - name: Verify Japanese reference rendering on the hosted Mac
+        run: |
+          bun run --bun node_modules/playwright/cli.js install chromium
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then bun scripts/mermaid/score-japanese-preflight.ts --observe-before; fi
+          defaults write -g AppleLanguages -array ja-JP en-US
+          bun scripts/mermaid/score-japanese-preflight.ts
 
-      - name: Install browser and image dependencies
+      - name: Install the HTML browser
         if: github.event_name != 'pull_request'
         working-directory: ${{ github.workspace }}/html-owner
         run: |
           set -euo pipefail
-          brew install imagemagick
           just browser-install
 
       - name: Verify frames and score all fixtures
