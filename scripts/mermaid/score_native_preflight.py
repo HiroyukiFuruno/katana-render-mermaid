@@ -1,16 +1,16 @@
-"""採点用CLIの入力解決とRust解析の事前ビルドを、画像生成から独立して検査する。"""
+"""採点用CLIのビルドと証跡を画像生成から独立して検査する。"""
 import json
 import os
 from pathlib import Path
-import secrets
+import re
+import shutil
 import subprocess
 import tempfile
 import traceback
 from contextlib import contextmanager
 
-from native_cli_build_bindings import construct_bindings
 from prepare_full_score_evidence import file_record, protected_file
-from produce_native_cli_build_receipt import _capacity_preflight, _prebuild_rust_facts_host
+from produce_native_cli_build_receipt import produce
 from score_failure_location import locations
 
 
@@ -43,18 +43,19 @@ def run(root: Path, folder: Path) -> None:
     with registry.open("x") as stream:
         json.dump({"schema": "krr-protected-refs-successor-v1", "physicalRefCount": 1,
                    "refs": [protected_file(pin)]}, stream)
-    attempt = folder / secrets.token_hex(32)
-    attempt.mkdir(mode=0o700)
-    tools = selected("cargo"), selected("rustc")
-    print("Checking CLI source and tool bindings", flush=True)
-    bindings = construct_bindings(root, attempt, manifest, str(pin["sha256"]), registry,
-                                  str(file_record(registry)["sha256"]), *tools)
-    bindings.snapshot()
-    print("Checking capacity admission", flush=True)
-    _capacity_preflight(bindings, root, attempt)
-    print("Checking Rust facts host", flush=True)
-    _prebuild_rust_facts_host(bindings)
-    bindings.snapshot()
+    script = ["bun", "run", "scripts/mermaid/score-native-preflight.ts"]
+    runtime = Path(subprocess.check_output([*script, "runtime"], text=True).strip())
+    print("Building the managed CLI", flush=True)
+    receipt = produce(root, manifest, str(pin["sha256"]), registry, str(file_record(registry)["sha256"]),
+                      selected("cargo"), selected("rustc"), runtime)
+    if (receipt.parent.parent != root / "tmp/native-cli-managed-build" or receipt.name != "receipt.json"
+            or not re.fullmatch("[0-9a-f]{64}", receipt.parent.name) or receipt.resolve(strict=True) != receipt):
+        raise ValueError("Unexpected CLI receipt location")
+    try:
+        print("Checking the frozen binary and source bindings", flush=True)
+        subprocess.run([*script, "verify", receipt, manifest], check=True, stdout=subprocess.DEVNULL)
+    finally:
+        shutil.rmtree(receipt.parent)
 
 
 if __name__ == "__main__":

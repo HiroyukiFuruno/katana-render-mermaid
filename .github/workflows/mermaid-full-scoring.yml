@@ -8,6 +8,7 @@ on:
       - '.github/workflows/mermaid-full-scoring.yml'
       - '.github/actions/mermaid-score/**'
       - 'scripts/mermaid/score_*.py'
+      - 'scripts/mermaid/score-native-preflight.ts'
       - 'scripts/mermaid/native_cli_*.py'
       - 'scripts/mermaid/managed-full-compare*.ts'
       - 'scripts/mermaid/produce_native_cli_build_receipt.py'
