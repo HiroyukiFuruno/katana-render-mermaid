@@ -37,6 +37,20 @@ function dimensions(file: string): string {
   return `${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`;
 }
 
+export function producerDiagnostic(workspace: string): string {
+  const file = path.join(workspace, "batch/evidence.stderr");
+  if (!fs.existsSync(file) || fs.realpathSync(file) !== file || !fs.statSync(file).isFile()) {
+    return "no producer stderr";
+  }
+  const text = fs.readFileSync(file, "utf8");
+  const frames = [...text.matchAll(/^  File "[^"\n]*\/([a-z_]+\.py)", line ([0-9]{1,5}),/gm)]
+    .filter(([, name]) => ["produce_raster_process_evidence.py", "process_proof.py",
+      "cargo_capacity_guard.py", "cargo_capacity_guard_native_cli_observation.py"].includes(name ?? ""))
+    .map(([, name, line]) => `${name} line ${line}`);
+  const kind = text.match(/^(ValueError|RuntimeError|FileNotFoundError|PermissionError|OSError|TimeoutError):/m);
+  return [kind?.[1] ?? "producer error", ...frames.slice(-8), `stderr bytes ${Buffer.byteLength(text)}`].join(" ");
+}
+
 function verifyImages() {
   const parent = path.join(root, "tmp/validation-scratch");
   fs.mkdirSync(parent, { recursive: true });
@@ -62,13 +76,18 @@ function verifyImages() {
       if (actual !== expected) valid = false;
     }
     return valid;
+  } catch (error) {
+    console.error("Japanese reference probe", producerDiagnostic(workspace));
+    throw error;
   } finally {
     fs.rmSync(workspace, { recursive: true });
   }
 }
 
-await inspectFonts();
-const matched = verifyImages();
-if (!matched && process.argv[2] !== "--observe-before") {
-  throw new Error("Japanese official reference dimensions differ");
+if (import.meta.main) {
+  await inspectFonts();
+  const matched = verifyImages();
+  if (!matched && process.argv[2] !== "--observe-before") {
+    throw new Error("Japanese official reference dimensions differ");
+  }
 }
