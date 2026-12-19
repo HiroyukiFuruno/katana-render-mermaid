@@ -19,6 +19,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: '1.4.5'
@@ -27,25 +28,78 @@ jobs:
           tool: just
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.13'
+          python-version-file: .python-version
       - run: bun install --frozen-lockfile
+      - name: Check changed source lengths
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BASE: ${{ github.event.before }}
+        run: |
+          just source-lines-test
+          base="${PR_BASE:-$PUSH_BASE}"
+          # 既存違反は #166 で管理し、このreleaseで変更する実装を検査する。
+          legacy_baseline=9958b7ac340bbadd642dbbb58d51866d354e2099
+          if [ -n "$base" ] && [ "$base" != 0000000000000000000000000000000000000000 ] && git merge-base --is-ancestor "$legacy_baseline" HEAD && ! git merge-base --is-ancestor "$legacy_baseline" "$base"; then
+            base="$legacy_baseline"
+          fi
+          if [ -z "$base" ] || [ "$base" = 0000000000000000000000000000000000000000 ]; then
+            python3 -B node_modules/katana-render-validation/scripts/source-quality/file_length.py --root . --mode full
+          else
+            just source-lines "$base"
+          fi
+      - name: Install Chromium for the macOS official producer browser test
+        run: bun run --bun node_modules/playwright/cli.js install chromium
       - name: Run the inherited raster process evidence tests
         run: python3 -B -m unittest scripts/mermaid/produce_raster_process_evidence_test.py
+      - name: Run inherited raster session contract regressions
+        run: python3 -B -m unittest scripts/mermaid/mermaid_just_raster_session_contract_test.py
+      - name: Run inherited native build producer regressions
+        run: python3 -B -m unittest discover -s scripts/mermaid -p native_cli_build_producer_test.py --failfast
       - name: Run inherited managed native build receipt regressions
         run: >-
           bun test --path-ignore-patterns 'tmp/**'
           ./scripts/mermaid/native_cli_managed_build_test.ts
           ./scripts/mermaid/native_cli_managed_build_reader_test.ts
           ./scripts/mermaid/native_cli_managed_frozen_build_test.ts
-      - name: Install Chromium for the macOS official producer browser test
-        run: bun run --bun node_modules/playwright/cli.js install chromium
+      - name: Run inherited official renderer source and provenance regressions
+        run: >-
+          bun test --path-ignore-patterns 'tmp/**'
+          ./scripts/mermaid/official_renderer_i18n_test.ts
+          ./scripts/mermaid/official_renderer_provenance_test.ts
+          ./scripts/mermaid/official_raw_metrics_diagnostic_test.ts
+          ./scripts/mermaid/dom_css_font_variables_raw_producer_test.ts
+          ./scripts/mermaid/dom_plain_text_mermaid_runtime_test.ts
       - name: Install ImageMagick for the macOS browser test
         run: brew install imagemagick
+      - name: Run inherited reference and fixture update regressions
+        run: >-
+          bun test --path-ignore-patterns 'tmp/**'
+          ./scripts/mermaid/official_reference_mode_test.ts
+          ./scripts/mermaid/class_reference_gate_test.ts
+          ./scripts/mermaid/class_reference_integrity_test.ts
+          ./scripts/mermaid/diagram_update_fixtures_test.ts
+          ./scripts/mermaid/diagram_update_markdown_assets_test.ts
+          ./scripts/mermaid/diagram_update_markdown_reference_test.ts
       - name: Run the inherited score and SVG raster input regressions
         run: >-
           bun test --path-ignore-patterns 'tmp/**'
           ./scripts/mermaid/rasterize_svg_fonts_test.ts
           ./scripts/mermaid/rasterize_svg_input_test.ts
+          ./scripts/mermaid/raster_producer_observation_test.ts
+          ./scripts/mermaid/raster_comparison_binding_test.ts
+          ./scripts/mermaid/raster_comparison_roles_test.ts
+          ./scripts/mermaid/historical_raster_comparison_test.ts
+          ./scripts/mermaid/historical-official-admission_test.ts
+          ./scripts/mermaid/historical-official-preflight_test.ts
+          ./scripts/mermaid/historical-official-preflight-files_test.ts
+          ./scripts/mermaid/reference_pair_repository_historical_test.ts
+          ./scripts/mermaid/managed-full-historical-argv_test.ts
+          ./scripts/mermaid/raster_historical_session_test.ts
+          ./scripts/mermaid/raster_comparison_inventory_test.ts
+          ./scripts/mermaid/raster_production_binding_test.ts
+          ./scripts/mermaid/strict_svg_external_images_test.ts
+          ./scripts/mermaid/svg_normalizer_general_contract_test.ts
+          ./scripts/mermaid/svg_sequence_activation_fixes_test.ts
           ./scripts/mermaid/reference_score_policy_test.ts
           ./scripts/mermaid/reference_svg_geometry_test.ts
           ./scripts/mermaid/native_frame_build_proof_test.ts
@@ -57,7 +111,19 @@ jobs:
           ./scripts/mermaid/native_render_provenance_test.ts
           ./scripts/mermaid/reference_pair_repository_test.ts
           ./scripts/mermaid/reference_pair_strict_provenance_test.ts
+          ./scripts/mermaid/historical-official-reuse_test.ts
+          ./scripts/mermaid/historical-official-plan_test.ts
+          ./scripts/mermaid/layered-official-routing_test.ts
+          ./scripts/mermaid/official-reference-fixture-stage_test.ts
+          ./scripts/mermaid/official-reference-layer-view_test.ts
+          ./scripts/mermaid/mermaid_pair_manifest_test.ts
+          ./scripts/mermaid/split_markdown_fixtures_test.ts
           ./scripts/mermaid/reference_score_connection_test.ts
+          ./scripts/mermaid/normalize-parallel_test.ts
+          ./scripts/mermaid/normalize-comparison_test.ts
+          ./scripts/mermaid/normalize-signal_test.ts
+          ./scripts/mermaid/rasterize-svg-browser-lifecycle_test.ts
+          ./scripts/mermaid/rasterize-svg-diagnostic_test.ts
           ./scripts/mermaid/svg-marker-browser-capture_test.ts
           ./scripts/mermaid/managed_full_compare_test.ts
           ./scripts/mermaid/native_classic_capture_test.ts

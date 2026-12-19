@@ -1,12 +1,11 @@
-import { SharedDomFragments } from "#shared/dom_fragments";
-import { RuntimeBundleDefinition } from "#shared/runtime_bundle";
+import { RuntimeBundleDefinition, type RuntimeFragment } from "katana-diagram-bridge-scripts/bundle/runtime_bundle";
 
 export const ZenumlRuntimeBundleDefinition = {
-  create(): RuntimeBundleDefinition {
+  create(sharedDomFragments: readonly RuntimeFragment[]): RuntimeBundleDefinition {
     return new RuntimeBundleDefinition(
       "zenuml",
       "zenuml-runtime.min.js",
-      SharedDomFragments.all(),
+      sharedDomFragments,
       ZENUML_RUNTIME_ENTRYPOINT,
     );
   },

@@ -51,3 +51,7 @@ impl RuntimePathResolver {
         MermaidBinaryOps::resolve_mermaid_js().map_err(RenderError::RuntimeResolution)
     }
 }
+
+#[cfg(test)]
+#[path = "mermaid_runtime_path_tests.rs"]
+mod tests;

@@ -11,6 +11,10 @@ mod diagram_source;
 #[path = "mermaid/render_attestation.rs"]
 mod render_attestation;
 
+#[cfg(test)]
+#[path = "mermaid/render_command_tests.rs"]
+mod render_command_tests;
+
 use render_attestation::{AttestationPaths, RenderAttestation};
 
 #[derive(Parser)]
@@ -137,10 +141,25 @@ fn render(args: RenderArgs) -> anyhow::Result<()> {
         return receipt.complete(&input, &output);
     }
     let output = renderer.render(&input)?;
-    for warning in &output.diagnostics.warnings {
-        eprintln!("{warning}");
-    }
+    write_warnings(&output.diagnostics.warnings, &mut std::io::stderr())?;
     write_output(args.output.as_deref(), &output.svg)
+}
+
+fn write_warnings(warnings: &[String], stderr: &mut dyn std::io::Write) -> std::io::Result<()> {
+    for warning in warnings {
+        writeln!(stderr, "{warning}")?;
+    }
+    Ok(())
+}
+
+#[test]
+fn cli_warnings_preserve_order_and_line_breaks() -> std::io::Result<()> {
+    let mut stderr = Vec::new();
+    write_warnings(&[], &mut stderr)?;
+    assert!(stderr.is_empty());
+    write_warnings(&["first".into(), "次の警告".into()], &mut stderr)?;
+    assert_eq!(stderr, "first\n次の警告\n".as_bytes());
+    Ok(())
 }
 
 fn write_output(path: Option<&Path>, svg: &str) -> anyhow::Result<()> {

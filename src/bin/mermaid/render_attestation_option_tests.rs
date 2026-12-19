@@ -8,6 +8,25 @@ use std::fs;
 use std::path::PathBuf;
 
 #[test]
+fn completed_classic_capture_binds_receipt_scope_to_evaluation() -> anyhow::Result<()> {
+    let source = "graph TD";
+    let fixture = Fixture::new(source)?;
+    let (mut attestation, input) = fixture.begin_with_captured_input(source)?;
+    let output =
+        attestation.capture_render(source, &mut || super::capture_classic_events(source))?;
+    attestation.complete(&input, &output)?;
+    let receipt: serde_json::Value = serde_json::from_slice(&fs::read(fixture.receipt)?)?;
+    assert!(receipt["artifacts"]["classicCapture"].is_object());
+    assert!(
+        receipt["scope"]
+            .as_str()
+            .is_some_and(|s| s.contains("classic program evaluation"))
+    );
+    assert_eq!(receipt["accepted"], false);
+    Ok(())
+}
+
+#[test]
 fn attestation_cli_flags_require_output_and_attempt_token() {
     let args = [
         "krr",
