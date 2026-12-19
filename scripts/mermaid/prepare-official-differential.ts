@@ -49,9 +49,15 @@ function produceLanguage(language: "en" | "ja", baseline: Lane, output: string, 
   const result = produceDifferentialOfficialReferences({
     fixtures, base, output: freshDirectory, python, bun,
   });
-  if (result.fresh === null && result.routes.size === baseInventory.length) {
-    return { ...baseline, fixtures };
-  }
+  return writeOfficialLane(language, { ...baseline, fixtures }, output, result);
+}
+
+export function writeOfficialLane(
+  language: "en" | "ja", baseline: Lane, output: string,
+  result: ReturnType<typeof produceDifferentialOfficialReferences>,
+) {
+  const { base } = result;
+  // 全件再利用でも履歴の実行環境を現行の描画に引き継がない。
   const fresh = result.fresh === null ? null : {
     template: result.fresh.officialTemplate,
     inventory: result.plan.generate.slice().sort(),
@@ -76,7 +82,7 @@ function produceLanguage(language: "en" | "ja", baseline: Lane, output: string, 
   }) + "\n");
   view.assertUnchanged();
   return {
-    ...baseline, fixtures, officialPairDirectory: view.directory,
+    ...baseline, officialPairDirectory: view.directory,
     officialLayerPlan: { path: planPath, sha256: fileSha256(planPath) },
     ...(fresh === null ? {} : { officialFreshTemplate: fresh.template }),
   };

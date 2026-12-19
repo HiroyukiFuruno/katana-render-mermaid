@@ -4,6 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import { materializeOfficialLayerView } from "./official-reference-layer-view";
 import { routeOfficialLayers } from "./layered-official-routing";
+import { writeOfficialLane } from "./prepare-official-differential";
+import { readPinnedLayeredOfficialPlan } from "./official-layered-raster-config";
 
 const runs: string[] = [];
 afterEach(() => {
@@ -26,6 +28,31 @@ function inputs() {
   );
   return { base, fresh, output, routes };
 }
+
+test("full reuse emits a pinned base-only plan for the current candidate", () => {
+  const { base, output } = inputs();
+  fs.mkdirSync(output);
+  const inventory = ["a", "b"];
+  const plan = { reuse: inventory, generate: [] };
+  const pin = (name: string) => ({ path: path.join(base, name), sha256: "a".repeat(64) });
+  const role = {
+    pairDirectory: base, receiptPath: pin("receipt").path, receiptSha256: pin("receipt").sha256,
+    processEvidencePath: pin("process").path, processEvidenceSha256: pin("process").sha256,
+  };
+  const lane = writeOfficialLane("en", {
+    fixtures: base, officialTemplate: pin("template"), officialReceipt: pin("receipt"),
+    officialProcessEvidence: pin("process"), officialPairDirectory: base,
+  }, output, {
+    base: { inventory, role }, fresh: null, plan,
+    routes: routeOfficialLayers(inventory, plan, inventory, []),
+  });
+  expect(lane.officialFreshTemplate).toBeUndefined();
+  const registered = lane.officialLayerPlan;
+  expect(registered).toBeDefined();
+  expect(readPinnedLayeredOfficialPlan(registered.path, registered.sha256)).toEqual({
+    base: { inventory, role }, fresh: null, ...plan,
+  });
+});
 
 test("materializes the fresh override and does not link mutable originals", () => {
   const { base, fresh, output, routes } = inputs();
