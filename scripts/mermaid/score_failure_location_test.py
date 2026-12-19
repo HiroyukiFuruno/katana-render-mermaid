@@ -2,10 +2,19 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
-from score_failure_location import locations, summarize
+from score_failure_location import diagnostics, locations, summarize
 
 
 class ScoreFailureLocationTest(TestCase):
+    def test_only_safe_scores_and_known_locations(self) -> None:
+        allowed = ["score-location en managed-full-compare.ts 8",
+                   "score-check ja product fixture 4 dimensions 32x23 32x22",
+                   "score-check en reference fixture 3 score 98.990000",
+                   "score-check ja product minimum 99.100000 accepted 1"]
+        private = ["score-location en private.ts 1", allowed[2] + " private",
+                   "score-check en reference fixture 3 score 98.99::error::"]
+        self.assertEqual(diagnostics("\n".join(allowed + private)), allowed)
+
     def test_only_known_locations(self) -> None:
         stderr = ('  File "/private/native_cli_build_bindings.py", line 244, in secret\n'
                   '  File "/private/unknown.py", line 123, in other\n'

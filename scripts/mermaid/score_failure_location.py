@@ -20,10 +20,33 @@ def locations(stderr: str) -> list[str]:
     return result[-8:]
 
 
+SCORE = re.compile(
+    r"score-check (?:en|ja) (?:reference|product) "
+    r"(?:minimum [0-9]{1,3}\.[0-9]{6} accepted [01]|fixture [0-9]{1,2} "
+    r"(?:score [0-9]{1,3}\.[0-9]{6}|dimensions [0-9]{1,6}x[0-9]{1,6} [0-9]{1,6}x[0-9]{1,6}))"
+)
+FRAME = re.compile(r"score-location (en|ja|run|cli) ([a-z0-9_-]+\.ts) ([0-9]{1,5})")
+STEPS = ("native-frame-build-proof", "native-render", "candidate-session",
+         "raster-process", "comparison-binding", "strict-score")
+
+
+def diagnostics(stderr: str) -> list[str]:
+    result = []
+    for line in stderr.splitlines():
+        frame = FRAME.fullmatch(line)
+        if SCORE.fullmatch(line) or (frame and Path(__file__).with_name(frame[2]).is_file()):
+            result.append(line)
+    return result
+
+
 def summarize(control: Path) -> list[str]:
     logs = control / "request-owner/logs"
     producer = logs / "native-cli-build.stderr.raw"
-    if not logs.is_dir():
+    children = [f"{lang}-{step}" for lang in ("en", "ja") for step in STEPS
+                if (logs / f"{lang}-{step}.stderr.raw").is_file()]
+    if children:
+        stage = "language comparison or final validation"
+    elif not logs.is_dir():
         stage = "input verification"
     elif not producer.exists():
         stage = "official baselines or CLI launch"
@@ -34,11 +57,17 @@ def summarize(control: Path) -> list[str]:
     else:
         stage = "build receipt or language comparison"
     report = [f"Managed comparison stopped at {stage}"]
-    for file in (control / "managed.stderr", producer):
+    managed = control / "managed.stderr"
+    for file in (managed, producer, *(logs / f"{key}.stderr.raw" for key in children)):
         if file.is_file() and file.resolve() == file:
             with file.open("rb") as stream:
                 stream.seek(max(0, file.stat().st_size - 65536))
-                report.extend(locations(stream.read().decode("utf-8", errors="replace")))
+                stderr = stream.read().decode("utf-8", errors="replace")
+                if file == managed:
+                    report.extend(diagnostics(stderr))
+                elif file != producer:
+                    report.append(f"{file.name.split('.')[0]} stderr bytes {file.stat().st_size}")
+                report.extend(locations(stderr))
     return report
 
 

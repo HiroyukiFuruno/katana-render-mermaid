@@ -1,4 +1,5 @@
 import path from "node:path";
+import { traceScore } from "./score-diagnostics";
 import {
   parsePaintProjectedReferenceEvidence,
   validateLanguageScoreEvidence,
@@ -60,10 +61,12 @@ export async function scoreManagedLanguage(
     contextValue,
     projectedEvidence,
   );
+  traceScore(language, "reference", slugs, score);
   requireScoreProcessOutcome(scoring, score.accepted);
   const nativeResult = await scoreNativeProduct(prepared);
   const requiredNativeProductScore = requireNativeProductScoreEvidence(nativeResult?.score);
   const nativeFrameAccepted = nativeResult?.accepted ?? true;
+  traceScore(language, "product", slugs, requiredNativeProductScore);
   return {
     language,
     fixtureCount: score.fixtureCount,
