@@ -122,6 +122,12 @@ jobs:
         with:
           tool: just
 
+      - name: Install Bash for the managed CLI
+        run: |
+          set -euo pipefail
+          brew install bash
+          echo "$(brew --prefix bash)/bin" >> "$GITHUB_PATH"
+
       - name: Install and authenticate RTK 1.3.0
         shell: bash
         run: |

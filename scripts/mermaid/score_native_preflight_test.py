@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -6,6 +7,14 @@ from unittest import TestCase
 
 
 class PreflightTest(TestCase):
+    def test_just_shell_preserves_the_managed_shell_level(self) -> None:
+        # Justの実レシピと同じ複合コマンドで子Pythonに渡る実行環境を確認する。
+        result = subprocess.run(
+            ["bash", "-uc", """unset OLDPWD; python3 -c 'import os; print(os.environ["SHLVL"])'"""],
+            env=dict(os.environ, SHLVL="0"), capture_output=True, check=True,
+        )
+        self.assertEqual(result.stdout, b"0\n")
+
     def test_child_stderr_is_private_and_restored_on_failure(self) -> None:
         program = """
 from pathlib import Path
