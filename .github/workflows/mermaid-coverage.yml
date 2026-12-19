@@ -60,6 +60,9 @@ jobs:
       - name: Install JavaScript dependencies
         run: bun install --frozen-lockfile
 
+      - name: Stage Mermaid Rust facts sources
+        run: just rust-facts-host-sources
+
       - name: Run Mermaid owner coverage
         run: python3 node_modules/katana-render-validation/scripts/release/native_nextest_root_coverage.py --repo "$GITHUB_WORKSPACE" --owner mermaid
 

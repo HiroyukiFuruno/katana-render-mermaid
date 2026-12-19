@@ -30,6 +30,12 @@ MERMAID_RASTER_SESSION_CONFIG_SHA_JA := env_var_or_default("MERMAID_RASTER_SESSI
 MERMAID_RASTER_BINDING_CONFIG_JA := env_var_or_default("MERMAID_RASTER_BINDING_CONFIG_JA", "")
 MERMAID_RASTER_BINDING_CONFIG_SHA_JA := env_var_or_default("MERMAID_RASTER_BINDING_CONFIG_SHA_JA", "")
 
+source-lines base:
+    python3 -B node_modules/katana-render-validation/scripts/source-quality/file_length.py --root . --mode changed --base {{quote(base)}}
+
+source-lines-test:
+    python3 -B node_modules/katana-render-validation/scripts/source-quality/file_length_test.py
+
 mermaid-build:
     unset OLDPWD; {{CARGO_BUILD}} build -p katana-render-mermaid
 

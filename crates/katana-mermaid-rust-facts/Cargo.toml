@@ -13,3 +13,7 @@ path = "src/main.rs"
 katana-render-rust-facts = { git = "https://github.com/HiroyukiFuruno/katana-render-validation.git", rev = "d6e4051c06f4170c196c626fd2af1f731ff2d640" }
 object.workspace = true
 syn.workspace = true
+
+[dev-dependencies]
+serde_json = "1"
+sha2 = "0.11"
