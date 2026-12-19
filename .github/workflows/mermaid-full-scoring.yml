@@ -9,6 +9,7 @@ on:
       - '.github/actions/mermaid-score/**'
       - 'scripts/mermaid/score_*.py'
       - 'scripts/mermaid/score-native-preflight.ts'
+      - 'scripts/mermaid/score-japanese-preflight.ts'
       - 'scripts/mermaid/native_cli_*.py'
       - 'scripts/mermaid/managed-full-compare*.ts'
       - 'scripts/mermaid/produce_native_cli_build_receipt.py'
@@ -177,9 +178,12 @@ jobs:
         if: github.event_name == 'pull_request'
         run: just --command python3 -B scripts/hooks/run_locked_command.py --protect-root-producer -- python3 -B scripts/mermaid/score_native_preflight.py
 
-      - name: Install Chromium for the Mermaid owner
-        if: github.event_name != 'pull_request'
-        run: bun run --bun node_modules/playwright/cli.js install chromium
+      - name: Verify Japanese reference rendering on the hosted Mac
+        run: |
+          bun run --bun node_modules/playwright/cli.js install chromium
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then bun scripts/mermaid/score-japanese-preflight.ts --observe-before; fi
+          defaults write -g AppleLanguages -array ja-JP en-US
+          bun scripts/mermaid/score-japanese-preflight.ts
 
       - name: Install browser and image dependencies
         if: github.event_name != 'pull_request'
