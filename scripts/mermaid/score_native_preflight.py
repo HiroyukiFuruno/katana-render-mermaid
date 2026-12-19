@@ -1,15 +1,32 @@
 """採点用CLIの入力解決とRust解析の事前ビルドを、画像生成から独立して検査する。"""
 import json
+import os
 from pathlib import Path
 import secrets
 import subprocess
 import tempfile
 import traceback
+from contextlib import contextmanager
 
 from native_cli_build_bindings import construct_bindings
 from prepare_full_score_evidence import file_record, protected_file
 from produce_native_cli_build_receipt import _capacity_preflight, _prebuild_rust_facts_host
 from score_failure_location import locations
+
+
+@contextmanager
+def private_stderr(folder: Path):
+    # 子プロセスが継承する標準エラーもジョブ専用の一時領域に閉じ込める。
+    with (folder / "preflight.stderr").open("xb") as log:
+        original = os.dup(2)
+        try:
+            os.dup2(log.fileno(), 2)
+            yield
+        finally:
+            try:
+                os.dup2(original, 2)
+            finally:
+                os.close(original)
 
 
 def selected(name: str) -> Path:
@@ -44,7 +61,8 @@ if __name__ == "__main__":
     repo = Path.cwd().resolve()
     with tempfile.TemporaryDirectory(dir=repo / "tmp", prefix="score-preflight-") as work:
         try:
-            run(repo, Path(work))
+            with private_stderr(Path(work)):
+                run(repo, Path(work))
         except Exception as error:
             print(*locations("".join(traceback.format_tb(error.__traceback__))), sep="\n")
             raise SystemExit("Native score preflight failed") from None
