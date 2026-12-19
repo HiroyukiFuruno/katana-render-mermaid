@@ -35,6 +35,7 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PUSH_BASE: ${{ github.event.before }}
         run: |
+          just source-lines-test
           base="${PR_BASE:-$PUSH_BASE}"
           # 既存違反は #166 で管理し、このreleaseで変更する実装を検査する。
           legacy_baseline=9958b7ac340bbadd642dbbb58d51866d354e2099
@@ -44,7 +45,7 @@ jobs:
           if [ -z "$base" ] || [ "$base" = 0000000000000000000000000000000000000000 ]; then
             python3 -B node_modules/katana-render-validation/scripts/source-quality/file_length.py --root . --mode full
           else
-            python3 -B node_modules/katana-render-validation/scripts/source-quality/file_length.py --root . --mode changed --base "$base"
+            just source-lines "$base"
           fi
       - name: Install Chromium for the macOS official producer browser test
         run: bun run --bun node_modules/playwright/cli.js install chromium
