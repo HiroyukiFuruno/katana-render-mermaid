@@ -126,6 +126,7 @@ jobs:
           ./scripts/mermaid/rasterize-svg-diagnostic_test.ts
           ./scripts/mermaid/svg-marker-browser-capture_test.ts
           ./scripts/mermaid/managed_full_compare_test.ts
+          ./scripts/mermaid/score-diagnostics_test.ts
           ./scripts/mermaid/native_classic_capture_test.ts
       - name: Run macOS official producer browser test
         run: just macos-browser-contract-test

@@ -9,6 +9,7 @@ import type { FullScoreFailure } from "./managed-full-compare-results";
 import type { LanguageResult } from "./managed-full-compare-types";
 import { validateOfficialRequestLayers } from "./managed-full-official-layers";
 import { validateHistoricalOfficialAdmission } from "./historical-official-admission";
+import { traceFailure } from "./score-diagnostics";
 
 export async function runLanguageComparisons(
   runLanguage: (language: "en" | "ja") => Promise<LanguageAcceptance>,
@@ -22,6 +23,7 @@ export async function runLanguageComparisons(
       results.push(result);
       onResult?.(result);
     } catch (error) {
+      traceFailure(language, error);
       const result: FullScoreFailure = {
         kind: "failure",
         language,

@@ -1,4 +1,5 @@
 import { parseArgs } from "node:util";
+import { traceFailure } from "./score-diagnostics";
 import { runManagedFullComparison } from "./managed-full-compare-run";
 
 export { runManagedFullComparison } from "./managed-full-compare-run";
@@ -34,6 +35,7 @@ if (import.meta.main) {
     );
     if (!receipt.accepted) process.exitCode = 1;
   } catch (error) {
+    traceFailure("cli", error);
     process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
     process.exitCode = 1;
   }

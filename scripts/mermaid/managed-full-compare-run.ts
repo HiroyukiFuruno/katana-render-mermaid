@@ -21,6 +21,7 @@ import { fileSha256 } from "./mermaid-pair-manifest";
 import { parseSourceManifest, sameFileRecords } from "./native-build-receipt";
 import { captureNativeSourceManifest } from "./native-source-manifest";
 import type { ManagedStep } from "./managed-full-compare-language";
+import { traceFailure } from "./score-diagnostics";
 
 export async function runManagedFullComparison(
   requestPath: string,
@@ -84,6 +85,7 @@ export async function runManagedFullComparison(
     receipt.accepted = true;
     receipt.acceptance = { R01: true, R02: true };
   } catch (error) {
+    traceFailure("run", error);
     receipt.status = "failed";
     receipt.error = error instanceof Error ? error.message : String(error);
   }
