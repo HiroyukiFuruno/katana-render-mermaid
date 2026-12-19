@@ -15,6 +15,12 @@ export function candidateSessionArgv(
     input.officialTemplate.path,
     "--template-sha256",
     input.officialTemplate.sha256,
+    ...(input.officialLayerPlan === undefined ? [] : [
+      "--current-repository-root", request.repositoryRoot,
+      "--current-observer-python", request.tools.python.path,
+      "--current-mermaid-js", request.tools.mermaidJs.path,
+      "--current-mermaid-zenuml-js", request.tools.mermaidZenUmlJs.path,
+    ]),
     "--fixtures",
     paths.candidateFixtures,
     "--attempt",

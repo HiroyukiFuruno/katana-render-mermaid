@@ -93,6 +93,7 @@ jobs:
           ./scripts/mermaid/historical-official-preflight-files_test.ts
           ./scripts/mermaid/reference_pair_repository_historical_test.ts
           ./scripts/mermaid/managed-full-historical-argv_test.ts
+          ./scripts/mermaid/raster_historical_session_test.ts
           ./scripts/mermaid/raster_comparison_inventory_test.ts
           ./scripts/mermaid/raster_production_binding_test.ts
           ./scripts/mermaid/strict_svg_external_images_test.ts

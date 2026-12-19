@@ -13,7 +13,7 @@ import { mermaidOwnerProfile } from "./owner-profile";
 import { fileSha256 } from "./mermaid-pair-manifest";
 import { physicalFileIdentity } from "./raster-comparison-binding";
 import { type RasterFileIdentity, sameRasterFileIdentity } from "./raster-production-binding";
-import { RasterProductionSession } from "./raster-production-session";
+import { readPinnedRasterSessionConfig, RasterProductionSession } from "./raster-production-session";
 
 export interface PinnedInputs {
   files: Map<string, RasterFileIdentity>;
@@ -109,11 +109,10 @@ export function validateLanguageInventory(
     throw new Error(`${language} fixture source hashes changed after initial pinning`);
   }
   const slugs = inventory.slugs;
-  const official = RasterProductionSession.fromPinnedConfig(
-    input.officialTemplate.path,
-    input.officialTemplate.sha256,
-  );
   const layers = readOfficialRequestLayers(input);
+  const official = layers === undefined
+    ? RasterProductionSession.fromPinnedConfig(input.officialTemplate.path, input.officialTemplate.sha256)
+    : readPinnedRasterSessionConfig(input.officialTemplate.path, input.officialTemplate.sha256);
   const templateSlugs = layers?.base.inventory ?? slugs;
   if (
     official.options.role !== "official" ||

@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { readPinnedLayeredOfficialPlan } from "./official-layered-raster-config";
 import type { ManagedFullCompareRequest } from "./managed-full-compare-input-schema";
-import { RasterProductionSession } from "./raster-production-session";
+import { readPinnedRasterSessionConfig, RasterProductionSession } from "./raster-production-session";
 import {
   validateHistoricalOfficialAdmission, verifiedHistoricalOfficialIdentities, type HistoricalOfficialKeys,
 } from "./historical-official-admission";
@@ -51,12 +51,12 @@ export function validateOfficialRequestLayers(
     throw new Error("Layered official routing differs from current fixture and JS digests");
   }
   routeOfficialLayers(expected, { reuse, generate }, base.inventory, fresh?.inventory ?? []);
-  requireTemplate(lane.officialTemplate, base.inventory, base.role.pairDirectory);
+  requireTemplate(lane.officialTemplate, base.inventory, base.role.pairDirectory, "historical");
   const required = [lane.officialLayerPlan, lane.officialTemplate, lane.officialReceipt, lane.officialProcessEvidence];
   if (fresh !== null) {
     const template = lane.officialFreshTemplate;
     if (!template) throw new Error("Missing fresh official template");
-    requireTemplate(template, fresh.inventory, fresh.role.pairDirectory);
+    requireTemplate(template, fresh.inventory, fresh.role.pairDirectory, "fresh");
     validateHistoricalOfficialAdmission(request.repositoryRoot, fresh.role, fresh.inventory, keys);
     required.push(template, { path: fresh.role.receiptPath, sha256: fresh.role.receiptSha256 },
       { path: fresh.role.processEvidencePath, sha256: fresh.role.processEvidenceSha256 });
@@ -65,8 +65,12 @@ export function validateOfficialRequestLayers(
   return true;
 }
 
-function requireTemplate(pin: Pin, inventory: string[], pairDirectory: string): void {
-  const { options } = RasterProductionSession.fromPinnedConfig(pin.path, pin.sha256);
+function requireTemplate(
+  pin: Pin, inventory: string[], pairDirectory: string, source: "historical" | "fresh",
+): void {
+  const { options } = source === "historical"
+    ? readPinnedRasterSessionConfig(pin.path, pin.sha256)
+    : RasterProductionSession.fromPinnedConfig(pin.path, pin.sha256);
   if (options.role !== "official" || options.outputDir !== pairDirectory ||
       !isDeepStrictEqual(options.inventory, inventory)) {
     throw new Error("Official layer differs from its pinned producer template");
