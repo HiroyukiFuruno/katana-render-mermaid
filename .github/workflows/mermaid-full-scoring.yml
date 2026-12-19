@@ -1,6 +1,16 @@
 name: Mermaid full score
 
 on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - '.github/workflows/mermaid-full-scoring.yml'
+      - '.github/actions/mermaid-score/**'
+      - 'scripts/mermaid/score_*.py'
+      - 'scripts/mermaid/native_cli_*.py'
+      - 'scripts/mermaid/managed-full-compare*.ts'
+      - 'scripts/mermaid/produce_native_cli_build_receipt.py'
   push:
     branches: [main]
   workflow_dispatch:
@@ -21,12 +31,13 @@ permissions:
 
 jobs:
   full-score:
-    name: Mermaid official 117 score (macOS arm64)
+    name: ${{ github.event_name == 'pull_request' && 'Mermaid score preflight (macOS arm64)' || 'Mermaid official 117 score (macOS arm64)' }}
     runs-on: macos-latest
     timeout-minutes: 90
     if: >-
       github.repository == 'HiroyukiFuruno/katana-render-mermaid' &&
-      github.ref == 'refs/heads/main' && github.ref_protected
+      ((github.event_name == 'pull_request' && github.event.pull_request.draft == false) ||
+      (github.ref == 'refs/heads/main' && github.ref_protected))
     defaults:
       run:
         working-directory: mermaid-owner
@@ -134,10 +145,10 @@ jobs:
           (cd "${{ github.workspace }}/html-owner" && bun install --frozen-lockfile)
           rtk proxy cargo fetch --locked
 
-      - name: Verify hard-linked Rustup launchers
+      - name: Verify score diagnostics and Rustup launchers
         env:
           HTML_OWNER_ROOT: ${{ github.workspace }}/html-owner
-        run: python3 -B -m unittest discover -s scripts/mermaid -p score_rustup_test.py
+        run: python3 -B -m unittest discover -s scripts/mermaid -p 'score_*_test.py'
 
       - name: Bind both owners to the selected Rustup tools
         run: python3 -B scripts/mermaid/score_rustup.py "$GITHUB_WORKSPACE/html-owner"
@@ -155,10 +166,16 @@ jobs:
           stderr="$RUNNER_TEMP/mermaid-capacity-admission.stderr"
           just capacity-admission >"$stdout" 2>"$stderr"
 
+      - name: Check native score inputs before merging
+        if: github.event_name == 'pull_request'
+        run: just --command python3 -B scripts/hooks/run_locked_command.py --protect-root-producer -- python3 -B scripts/mermaid/score_native_preflight.py
+
       - name: Install Chromium for the Mermaid owner
+        if: github.event_name != 'pull_request'
         run: bun run --bun node_modules/playwright/cli.js install chromium
 
       - name: Install browser and image dependencies
+        if: github.event_name != 'pull_request'
         working-directory: ${{ github.workspace }}/html-owner
         run: |
           set -euo pipefail
@@ -166,6 +183,7 @@ jobs:
           just browser-install
 
       - name: Verify frames and score all fixtures
+        if: github.ref == 'refs/heads/main' && github.ref_protected && github.event_name != 'pull_request'
         uses: ./mermaid-owner/.github/actions/mermaid-score
         with:
           html-commit: ${{ steps.html-source.outputs.commit }}

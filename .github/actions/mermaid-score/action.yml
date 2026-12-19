@@ -89,7 +89,11 @@ runs:
         set -euo pipefail
         request_path="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["path"])' "$CONTROL/request-info.json")"
         request_sha="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["sha256"])' "$CONTROL/request-info.json")"
-        just mermaid-compare-full-managed "$request_path" "$request_sha" > "$CONTROL/managed.stdout" 2> "$CONTROL/managed.stderr"
+        just mermaid-compare-full-managed "$request_path" "$request_sha" > "$CONTROL/managed.stdout" 2> "$CONTROL/managed.stderr" || {
+          status=$?
+          python3 -B scripts/mermaid/score_failure_location.py "$CONTROL"
+          exit "$status"
+        }
 
     - name: Produce the safe public full-score proof
       env:

@@ -8,7 +8,7 @@ from pathlib import Path
 from urllib.request import urlopen
 
 commit = os.environ["REQUESTED_HTML_COMMIT"]
-if os.environ["GITHUB_EVENT_NAME"] == "push":
+if os.environ["GITHUB_EVENT_NAME"] in {"push", "pull_request"}:
     release_path = Path("scripts/mermaid/full-scoring-html-release.json")
     release = json.loads(release_path.read_text(encoding="utf-8"))
     if (
