@@ -1,0 +1,39 @@
+name: Check both scoring owners
+description: Bind the selected HTML revision and its original runtime history to the Mermaid checkout
+inputs:
+  html-commit:
+    required: true
+    description: HTML revision selected for this run
+runs:
+  using: composite
+  steps:
+    - name: Verify the Mermaid owner checkout
+      shell: bash
+      working-directory: mermaid-owner
+      env:
+        MERMAID_COMMIT: ${{ github.sha }}
+      run: |
+        set -euo pipefail
+        test "$(git rev-parse HEAD)" = "$MERMAID_COMMIT"
+
+    - name: Verify the HTML owner is an ancestor of protected main
+      shell: bash
+      working-directory: ${{ github.workspace }}/html-owner
+      env:
+        HTML_COMMIT: ${{ inputs.html-commit }}
+      run: |
+        set -euo pipefail
+        [[ "$HTML_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+        test "$(git rev-parse HEAD)" = "$HTML_COMMIT"
+        git fetch --no-tags origin main:refs/remotes/origin/main
+        git merge-base --is-ancestor "$HTML_COMMIT" refs/remotes/origin/main
+
+    - name: Fetch the fixed KRR history ref for HTML validation
+      shell: bash
+      working-directory: ${{ github.workspace }}/html-owner
+      run: |
+        set -euo pipefail
+        reference=805d199265c015b515af11f3e5db640a59203d04
+        git fetch --no-tags --no-recurse-submodules --no-write-fetch-head \
+          https://github.com/HiroyukiFuruno/katana-render-runtime.git \
+          "$reference:refs/katana/html-split-source"
