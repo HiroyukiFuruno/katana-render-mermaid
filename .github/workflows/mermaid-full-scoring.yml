@@ -8,6 +8,10 @@ on:
       - '.github/workflows/mermaid-full-scoring.yml'
       - '.github/actions/mermaid-score/**'
       - 'scripts/mermaid/score_*.py'
+      - 'scripts/mermaid/score_full.sh'
+      - 'scripts/mermaid/select_html_release.py'
+      - 'scripts/mermaid/full-scoring-html-release.json'
+      - 'scripts/mermaid/prepare_full_score_evidence.py'
       - 'scripts/mermaid/score-native-preflight.ts'
       - 'scripts/mermaid/score-japanese-preflight.ts'
       - 'scripts/mermaid/native_cli_*.py'
@@ -32,41 +36,86 @@ permissions:
   contents: read
 
 jobs:
-  full-score:
-    name: ${{ github.event_name == 'pull_request' && 'Mermaid score preflight (macOS arm64)' || 'Mermaid official 117 score (macOS arm64)' }}
-    runs-on: macos-latest
-    timeout-minutes: 90
+  verify-mac:
     if: >-
       github.repository == 'HiroyukiFuruno/katana-render-mermaid' &&
       ((github.event_name == 'pull_request' && github.event.pull_request.draft == false) ||
-      (github.ref == 'refs/heads/main' && github.ref_protected))
+      (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+    outputs:
+      reuse: ${{ steps.local.outcome == 'success' && steps.local.outputs.reuse == 'true' && steps.local.outputs.score != '' }}
+      score: ${{ steps.local.outputs.score }}
+    steps:
+      - id: local
+        continue-on-error: true
+        uses: HiroyukiFuruno/katana-render-validation/.github/actions/macos-proof@c4539e6baec0cebf083cfb0b0b14a96698d42f1a
+        with:
+          token: ${{ github.token }}
+
+  full-score:
+    name: ${{ github.event_name == 'pull_request' && 'Mermaid score preflight (macOS arm64)' || 'Mermaid official 117 score (macOS arm64)' }}
+    needs: verify-mac
+    runs-on: ${{ needs.verify-mac.result == 'success' && needs.verify-mac.outputs.reuse == 'true' && 'ubuntu-latest' || 'macos-latest' }}
+    timeout-minutes: 90
+    if: >-
+      ${{ !cancelled() && github.repository == 'HiroyukiFuruno/katana-render-mermaid' &&
+      ((github.event_name == 'pull_request' && github.event.pull_request.draft == false) ||
+      (github.ref == 'refs/heads/main' && github.ref_protected)) }}
     defaults:
       run:
         working-directory: mermaid-owner
     steps:
+      - name: Preserve the original PR score without relabelling the measured commit
+        if: needs.verify-mac.result == 'success' && needs.verify-mac.outputs.reuse == 'true'
+        working-directory: ${{ github.workspace }}
+        env:
+          PROOF: ${{ needs.verify-mac.outputs.score }}
+        run: |
+          set -euo pipefail
+          test "$RUNNER_OS" = Linux
+          test -n "$PROOF"
+          printf '%s\n' "$PROOF" > public-proof.json
+
+      - name: Upload the verified projection on protected main
+        if: github.event_name == 'push' && needs.verify-mac.result == 'success' && needs.verify-mac.outputs.reuse == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mermaid-full-score-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: public-proof.json
+          if-no-files-found: error
+
       - name: Check out Mermaid owner
+        if: &run-score needs.verify-mac.result != 'success' || needs.verify-mac.outputs.reuse != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: mermaid-owner
           persist-credentials: false
 
       - name: Install Python
+        if: *run-score
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version-file: mermaid-owner/.python-version
 
       - name: Install locked Node.js
+        if: *run-score
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: mermaid-owner/.node-version
 
       - name: Select the HTML owner revision
+        if: *run-score
         id: html-source
         env:
           REQUESTED_HTML_COMMIT: ${{ inputs.html-commit }}
         run: python3 -B scripts/mermaid/select_html_release.py
 
       - name: Check out the exact HTML owner commit
+        if: *run-score
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: HiroyukiFuruno/katana-render-html
@@ -75,96 +124,32 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Verify the Mermaid owner checkout
-        env:
-          MERMAID_COMMIT: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$MERMAID_COMMIT"
-
-      - name: Verify the HTML owner is an ancestor of protected main
-        working-directory: ${{ github.workspace }}/html-owner
-        env:
-          HTML_COMMIT: ${{ steps.html-source.outputs.commit }}
-        run: |
-          set -euo pipefail
-          [[ "$HTML_COMMIT" =~ ^[0-9a-f]{40}$ ]]
-          test "$(git rev-parse HEAD)" = "$HTML_COMMIT"
-          git fetch --no-tags origin main:refs/remotes/origin/main
-          git merge-base --is-ancestor "$HTML_COMMIT" refs/remotes/origin/main
-
-      - name: Fetch the fixed KRR history ref for HTML validation
-        working-directory: ${{ github.workspace }}/html-owner
-        run: |
-          set -euo pipefail
-          reference=805d199265c015b515af11f3e5db640a59203d04
-          git fetch --no-tags --no-recurse-submodules --no-write-fetch-head \
-            https://github.com/HiroyukiFuruno/katana-render-runtime.git \
-            "$reference:refs/katana/html-split-source"
-
-      - name: Install the pinned toolchain
-        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - name: Check both scoring owners
+        if: *run-score
+        uses: ./mermaid-owner/.github/actions/mermaid-score/owners
         with:
-          toolchain: '1.100.1'
+          html-commit: ${{ steps.html-source.outputs.commit }}
 
-      - name: Install Bun 1.4.5
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: '1.4.5'
-
-      - name: Install pinned uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: '0.13.0'
-          enable-cache: true
-
-      - name: Install just
-        uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
-        with:
-          tool: just
-
-      - name: Install Bash and ImageMagick for CLI and PNG verification
-        run: |
-          set -euo pipefail
-          brew install bash imagemagick
-          echo "$(brew --prefix bash)/bin" >> "$GITHUB_PATH"
-
-      - name: Install and authenticate RTK 1.3.0
-        shell: bash
-        run: |
-          set -euo pipefail
-          archive="$RUNNER_TEMP/rtk-oss-aarch64-apple-darwin.tar.gz"
-          curl --fail --location --silent --show-error \
-            --output "$archive" \
-            "https://github.com/rtk-ai/rtk/releases/download/v1.3.0/rtk-oss-aarch64-apple-darwin.tar.gz"
-          printf '%s  %s\n' \
-            'a6c8188d84e0f412418748febb2fe9ae819bf79974d7822384b072a7f9de10fc' "$archive" \
-            | shasum -a 256 -c -
-          install_root="$RUNNER_TEMP/rtk-1.3.0"
-          mkdir -m 700 "$install_root"
-          tar -xzf "$archive" -C "$install_root"
-          test -x "$install_root/rtk"
-          printf '%s\n' "$install_root" >> "$GITHUB_PATH"
-
-      - name: Install locked JavaScript dependencies
-        run: |
-          set -euo pipefail
-          bun install --frozen-lockfile
-          (cd "${{ github.workspace }}/html-owner" && bun install --frozen-lockfile)
-          rtk proxy cargo fetch --locked
+      - name: Prepare the scoring toolchain
+        if: *run-score
+        uses: ./mermaid-owner/.github/actions/mermaid-score/tools
 
       - name: Verify score diagnostics and Rustup launchers
+        if: *run-score
         env:
           HTML_OWNER_ROOT: ${{ github.workspace }}/html-owner
         run: python3 -B -m unittest discover -s scripts/mermaid -p 'score_*_test.py'
 
       - name: Bind both owners to the selected Rustup tools
+        if: *run-score
         run: python3 -B scripts/mermaid/score_rustup.py "$GITHUB_WORKSPACE/html-owner"
 
       - name: Run inherited native observation contracts
+        if: *run-score
         run: python3 -B -m unittest discover -s scripts/build -p 'cargo_capacity_guard_native_cli_contract_test.py'
 
       - name: Admit Mermaid capacity state
+        if: *run-score
         shell: bash
         run: |
           set -euo pipefail
@@ -175,10 +160,11 @@ jobs:
           just capacity-admission >"$stdout" 2>"$stderr"
 
       - name: Check native score inputs before merging
-        if: github.event_name == 'pull_request'
+        if: (needs.verify-mac.result != 'success' || needs.verify-mac.outputs.reuse != 'true') && (github.event_name == 'pull_request')
         run: just --command python3 -B scripts/hooks/run_locked_command.py --protect-root-producer -- python3 -B scripts/mermaid/score_native_preflight.py
 
       - name: Verify Japanese reference rendering on the hosted Mac
+        if: *run-score
         run: |
           bun run --bun node_modules/playwright/cli.js install chromium
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then bun scripts/mermaid/score-japanese-preflight.ts --observe-before; fi
@@ -186,14 +172,14 @@ jobs:
           bun scripts/mermaid/score-japanese-preflight.ts
 
       - name: Install the HTML browser
-        if: github.event_name != 'pull_request'
+        if: (needs.verify-mac.result != 'success' || needs.verify-mac.outputs.reuse != 'true') && (github.event_name != 'pull_request')
         working-directory: ${{ github.workspace }}/html-owner
         run: |
           set -euo pipefail
           just browser-install
 
       - name: Verify frames and score all fixtures
-        if: github.ref == 'refs/heads/main' && github.ref_protected && github.event_name != 'pull_request'
+        if: (needs.verify-mac.result != 'success' || needs.verify-mac.outputs.reuse != 'true') && (github.ref == 'refs/heads/main' && github.ref_protected && github.event_name != 'pull_request')
         uses: ./mermaid-owner/.github/actions/mermaid-score
         with:
           html-commit: ${{ steps.html-source.outputs.commit }}
