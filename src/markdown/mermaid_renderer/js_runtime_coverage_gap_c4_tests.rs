@@ -1,9 +1,4 @@
-use super::super::super::reference_score_tests::{C4_DEPLOYMENT_SOURCE, render_mermaid_svg};
-use super::super::{GeometryContract, tests, text};
-use crate::resvg::usvg::roxmltree::Document;
-
-#[path = "js_runtime_coverage_gap_c4_deployment_tests.rs"]
-mod deployment_tests;
+use super::super::{GeometryContract, tests};
 
 #[test]
 fn c4_validator_reports_wrong_root_and_duplicate_inventory() {

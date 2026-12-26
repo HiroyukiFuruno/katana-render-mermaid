@@ -1,4 +1,6 @@
-use super::*;
+use super::super::super::reference_score_tests::{C4_DEPLOYMENT_SOURCE, render_mermaid_svg};
+use super::super::{GeometryContract, text};
+use crate::resvg::usvg::roxmltree::Document;
 
 const DEPLOYMENT_TITLE: &str = "Deployment diagram for Internet Banking System";
 
@@ -100,4 +102,19 @@ fn validated_deployment_svg() -> Result<String, String> {
     let svg = render_mermaid_svg(C4_DEPLOYMENT_SOURCE)?;
     GeometryContract::deployment(&svg)?;
     Ok(svg)
+}
+
+#[test]
+fn native_ci_selects_the_deployment_regression() -> Result<(), String> {
+    let workflow = include_str!("../../../.github/workflows/mermaid-native.yml");
+    let case = std::any::type_name_of_val(&c4_deployment_rejects_missing_real_labels);
+    let expected = workflow
+        .lines()
+        .find_map(|line| {
+            line.trim()
+                .strip_prefix("run: cargo test --locked --lib -- --exact ")
+        })
+        .ok_or("native CI must select the C4 deployment regression")?;
+    assert_eq!(case, format!("{}::{expected}", env!("CARGO_CRATE_NAME")));
+    Ok(())
 }
