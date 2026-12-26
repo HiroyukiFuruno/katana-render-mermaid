@@ -1,4 +1,5 @@
 import path from "node:path";
+import { officialRendererSources } from "./official-renderer-sources";
 import { fileURLToPath } from "node:url";
 import { sharedStrictSvgExternalImagesRuntimePaths } from "./strict-svg-external-images-provenance";
 
@@ -26,7 +27,7 @@ export function svgRasterizerRuntimeAssetPaths(): string[] {
     "rasterize_svg_input.ts",
     "rasterize_svg_fonts.ts",
     "diagram_theme.ts",
-    "official-renderer.ts",
+    ...officialRendererSources,
     "official-reference-mode.ts",
     ...sharedStrictSvgExternalImagesRuntimePaths(),
     "native-render-provenance.ts",

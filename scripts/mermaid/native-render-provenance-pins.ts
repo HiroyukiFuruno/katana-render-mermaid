@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { officialRendererSources } from "./official-renderer-sources";
 import { fileSha256 } from "./mermaid-pair-manifest";
 import { canonicalRegularFile, type FileRecord } from "./native-build-receipt";
 import { sharedStrictSvgExternalImagesPaths } from "./strict-svg-external-images-provenance";
@@ -19,7 +20,7 @@ const CODE_PIN_RELATIVE_PATHS = [
   "scripts/mermaid/mermaid-pair-runtime-assets.ts",
   "scripts/mermaid/mermaid-pair-storage.ts",
   "scripts/mermaid/mermaid-pair-types.ts",
-  "scripts/mermaid/official-renderer.ts",
+  ...officialRendererSources.map((name) => `scripts/mermaid/${name}`),
   "scripts/mermaid/official-renderer-provenance.ts",
   "scripts/mermaid/official-renderer-provenance-shared.ts",
   "scripts/mermaid/rasterize-svg-dir.ts",

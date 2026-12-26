@@ -7,8 +7,13 @@ import {
 } from "./official_raw_metrics_diagnostic";
 
 test("raw metrics diagnostics keep text geometry separate from vendor bbox errors", async () => {
-  const source = await Bun.file(
+  const entry = await Bun.file(
     `${process.cwd()}/scripts/mermaid/official_raw_metrics_diagnostic.ts`,
+  ).text();
+  expect(entry).toContain('import { installRawMetricsObserver } from "./official_raw_metrics_diagnostic-browser"');
+  expect(entry).toContain("await installRawMetricsObserver(page)");
+  const source = await Bun.file(
+    `${process.cwd()}/scripts/mermaid/official_raw_metrics_diagnostic-browser.ts`,
   ).text();
   expect(source).toContain("textGeometryError");
   expect(source).toContain("getStartPositionOfChar(0)");
