@@ -127,7 +127,7 @@ dependencies = [
  "regex",
  "rustc-hash",
  "shlex",
- "syn 3.0.10",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -386,7 +386,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 3.0.10",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -929,9 +929,9 @@ dependencies = [
 
 [[package]]
 name = "katana-js-runtime"
-version = "0.1.2"
+version = "0.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "734458dba1dd66f4d346a0919ec20bd156902d2f02bf9b873e8fbf058c7ddb3e"
+checksum = "a7160142f78e6f2d39620831912025bd34c63eec1d284393dc53de661733a378"
 dependencies = [
  "fslock",
  "gzip-header",
@@ -994,7 +994,7 @@ dependencies = [
 [[package]]
 name = "katana-render-rust-facts"
 version = "0.1.0"
-source = "git+https://github.com/HiroyukiFuruno/katana-render-validation.git?rev=6195a2b53aeb5727c5c5c5fcb5091a584e4ab071#6195a2b53aeb5727c5c5c5fcb5091a584e4ab071"
+source = "git+https://github.com/yukiyukiyukihiro/katana-render-validation.git?rev=ff269cebfd7927323f8885eed6f32489487994c0#ff269cebfd7927323f8885eed6f32489487994c0"
 dependencies = [
  "object",
  "proc-macro2",

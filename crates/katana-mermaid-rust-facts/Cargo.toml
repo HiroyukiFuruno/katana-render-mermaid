@@ -10,7 +10,7 @@ name = "mathjax_consumer_facts"
 path = "src/main.rs"
 
 [dependencies]
-katana-render-rust-facts = { git = "https://github.com/HiroyukiFuruno/katana-render-validation.git", rev = "6195a2b53aeb5727c5c5c5fcb5091a584e4ab071" }
+katana-render-rust-facts = { git = "https://github.com/yukiyukiyukihiro/katana-render-validation.git", rev = "ff269cebfd7927323f8885eed6f32489487994c0" }
 object.workspace = true
 syn.workspace = true
 

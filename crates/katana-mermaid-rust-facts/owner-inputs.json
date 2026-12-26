@@ -8,18 +8,18 @@
   "rustInputs": [
     {
       "logical": "crates/katana-render-runtime/src/markdown/diagram_js_runtime.rs",
-      "path": "target/rust-facts-registry/katana-diagram-bridge/0.1.13/src/diagram_js_runtime.rs",
+      "path": "target/rust-facts-registry/katana-diagram-bridge/0.1.25/src/diagram_js_runtime.rs",
       "sha256": "b154e87e1ca9efeb0e11d2e9bece2575318cfc5f2d489651c90f14ea3800d523"
     },
     {
       "logical": "crates/katana-render-runtime/src/v8_script.rs",
-      "path": "target/rust-facts-registry/katana-js-runtime/0.1.2/src/v8_script.rs",
-      "sha256": "4ad0b7c939918410896b58becbf7f980f2fe3fabd31581ad9bc772c977b3ed10"
+      "path": "target/rust-facts-registry/katana-js-runtime/0.1.3/src/v8_script.rs",
+      "sha256": "e7b4b2659708ea0508c003133eae9b739666d67c97f77ddf2f8c939028a947a5"
     },
     {
       "logical": "crates/katana-render-runtime/src/lib.rs",
-      "path": "target/rust-facts-registry/katana-js-runtime/0.1.2/src/lib.rs",
-      "sha256": "e76f9e5f422e20eea752908dd96e27d417ee14ef76dadb83a38f06a257a467a2"
+      "path": "target/rust-facts-registry/katana-js-runtime/0.1.3/src/lib.rs",
+      "sha256": "9cec718fae0914371ea972616946b559f7bc2a0708b95e47babd820bae568de1"
     },
     {
       "logical": "crates/katana-render-runtime/src/markdown/runtime_resource_loader.rs",
@@ -33,8 +33,8 @@
     },
     {
       "logical": "katana-js-runtime/src/script_execution.rs",
-      "path": "target/rust-facts-registry/katana-js-runtime/0.1.2/src/script_execution.rs",
-      "sha256": "516a1cfe5eeeedaa1cd175215c13064f3d7248481cafdc3c7638c0f579068a14"
+      "path": "target/rust-facts-registry/katana-js-runtime/0.1.3/src/script_execution.rs",
+      "sha256": "0f2e8685f352076618ce6c11a649117613ce6d79e73f6af1e3def81d6cf1ead7"
     },
     {
       "logical": "crates/katana-render-runtime/src/markdown/mermaid_renderer/js_runtime_scripts.rs",

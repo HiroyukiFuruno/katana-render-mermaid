@@ -52,7 +52,7 @@ jobs:
     steps:
       - id: local
         continue-on-error: true
-        uses: yukiyukiyukihiro/katana-render-validation/.github/actions/macos-proof@65026d19ad2ec7f676c708610b35cac2130b09ad
+        uses: yukiyukiyukihiro/katana-render-validation/.github/actions/macos-proof@ff269cebfd7927323f8885eed6f32489487994c0
         with:
           token: ${{ github.token }}
 

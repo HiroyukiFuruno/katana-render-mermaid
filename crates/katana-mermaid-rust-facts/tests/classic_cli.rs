@@ -1,4 +1,4 @@
-use katana_render_rust_facts::profile::{self, ProfilePath, RustFactsOwnerProfile, SourceLayout};
+use katana_render_rust_facts::profile::{ProfilePath, RustFactsOwnerProfile, SourceLayout};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
@@ -71,8 +71,8 @@ fn owner_profile() -> TestResult<RustFactsOwnerProfile> {
 }
 
 fn input_path(root: &Path, logical: &str) -> TestResult<PathBuf> {
-    profile::resolve(root, logical)
-        .or_else(|_| profile::manifest_path(root, logical))
+    RustFactsOwnerProfile::resolve(root, logical)
+        .or_else(|_| RustFactsOwnerProfile::manifest_path(root, logical))
         .map_err(|error| error.into())
 }
 
@@ -89,7 +89,7 @@ fn instrumented_cli_runs_classic_analysis_with_embedded_profile() -> TestResult 
         .join("../..")
         .canonicalize()?;
     let owner = owner_profile()?;
-    profile::install(owner).map_err(std::io::Error::other)?;
+    RustFactsOwnerProfile::install(owner).map_err(std::io::Error::other)?;
     let output = Command::new(env!("CARGO_BIN_EXE_mathjax_consumer_facts"))
         .args([
             "--mermaid-classic-scripts",
@@ -132,7 +132,7 @@ fn instrumented_cli_runs_classic_analysis_with_embedded_profile() -> TestResult 
         if hashes.get(*logical).and_then(Value::as_str) != Some(expected_sha.as_str()) {
             return Err(format!("input SHA mismatch: {logical}").into());
         }
-        profile::verify_bytes(logical, &bytes).map_err(std::io::Error::other)?;
+        RustFactsOwnerProfile::verify_bytes(logical, &bytes).map_err(std::io::Error::other)?;
     }
     Ok(())
 }

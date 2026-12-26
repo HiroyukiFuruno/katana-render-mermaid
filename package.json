@@ -13,7 +13,7 @@
     "@xmldom/xmldom": "0.9.12",
     "css-tree": "3.2.1",
     "katana-diagram-bridge-scripts": "github:yukiyukiyukihiro/katana-svg-engine#2a2d227a7ec27cda8ed210aa5d8b139b7430ac4e",
-    "katana-render-validation": "github:yukiyukiyukihiro/katana-render-validation#65026d19ad2ec7f676c708610b35cac2130b09ad",
+    "katana-render-validation": "github:yukiyukiyukihiro/katana-render-validation#ff269cebfd7927323f8885eed6f32489487994c0",
     "p-map": "7.1.2",
     "parse5": "8.1.1",
     "playwright": "1.66.1",
