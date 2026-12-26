@@ -2,13 +2,18 @@
   "name": "katana-render-mermaid-validation",
   "private": true,
   "type": "module",
+  "scripts": {
+    "macos-proof": "python3 -B node_modules/katana-render-validation/scripts/macos_proof/collect_all.py --repo yukiyukiyukihiro/katana-render-mermaid"
+  },
   "overrides": {
     "playwright": "$playwright"
   },
   "devDependencies": {
+    "@types/css-tree": "3.2.0",
     "@xmldom/xmldom": "0.9.12",
-    "katana-diagram-bridge-scripts": "github:HiroyukiFuruno/katana-svg-engine#a77af8ace07f1b2af0c35fac0a620a46aa02c462",
-    "katana-render-validation": "github:HiroyukiFuruno/katana-render-validation#aa849302d0bb5735e494a2183d073bb0a64fad4b",
+    "css-tree": "3.2.1",
+    "katana-diagram-bridge-scripts": "github:yukiyukiyukihiro/katana-svg-engine#2a2d227a7ec27cda8ed210aa5d8b139b7430ac4e",
+    "katana-render-validation": "github:yukiyukiyukihiro/katana-render-validation#65026d19ad2ec7f676c708610b35cac2130b09ad",
     "p-map": "7.1.2",
     "parse5": "8.1.1",
     "playwright": "1.66.1",
