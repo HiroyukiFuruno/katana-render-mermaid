@@ -82,8 +82,12 @@ impl Subscriber for CaptureSubscriber {
         if event.metadata().level() != &tracing::Level::TRACE {
             fields.error = Some("classic event level differs".into());
         }
-        let Ok(mut state) = self.state.lock() else {
-            return;
+        let mut state = match self.state.lock() {
+            Ok(state) => state,
+            Err(error) => {
+                eprintln!("classic tracing event dropped: {error}");
+                return;
+            }
         };
         state.event(fields);
     }

@@ -1,5 +1,7 @@
 mod api;
 mod backends;
+#[cfg(test)]
+mod metadata;
 mod runtime;
 #[path = "mermaid_runtime_path.rs"]
 mod runtime_path;

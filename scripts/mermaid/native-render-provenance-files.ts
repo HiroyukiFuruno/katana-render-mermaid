@@ -1,5 +1,4 @@
 import fs from "node:fs";
-import path from "node:path";
 import { fileSha256 } from "./mermaid-pair-manifest";
 import { canonicalRegularFile } from "./native-build-receipt";
 

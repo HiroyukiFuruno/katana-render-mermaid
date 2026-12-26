@@ -8,8 +8,7 @@ import {
 } from "./managed-full-compare-results";
 import { fileSha256 } from "./mermaid-pair-manifest";
 import type { NativeFrameEvidence } from "./managed-full-compare-language-native";
-import { assertPaintProjectedReferenceFilePins, filePin, readJson } from "./managed-full-compare-language-files";
-import type { FilePin } from "./managed-full-compare-language-types";
+import { assertPaintProjectedReferenceFilePins, readJson } from "./managed-full-compare-language-files";
 import {
   type NativeProductDimensionFailure,
   type NativeProductPaintReference,

@@ -2,8 +2,10 @@
 mod architecture;
 #[path = "js_runtime_geometry_boundary_tests.rs"]
 mod boundary;
-#[path = "js_runtime_coverage_gap_c4_tests.rs"]
+#[path = "js_runtime_coverage_gap_c4_deployment_tests.rs"]
 mod c4;
+#[path = "js_runtime_coverage_gap_c4_tests.rs"]
+mod c4_dynamic;
 #[path = "js_runtime_coverage_gap_git_tests.rs"]
 mod git;
 

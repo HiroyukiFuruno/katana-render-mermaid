@@ -9,8 +9,6 @@ import {
 
 import { decodePng, verifyPngFile } from "./mermaid-pair-image";
 import {
-  requireReferenceMode,
-  requireStrictRenderedPair,
   verifyMermaidPairFiles,
 } from "./mermaid-pair-files";
 import {

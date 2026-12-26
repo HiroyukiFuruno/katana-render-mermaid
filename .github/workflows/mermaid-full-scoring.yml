@@ -38,7 +38,7 @@ permissions:
 jobs:
   verify-mac:
     if: >-
-      github.repository == 'HiroyukiFuruno/katana-render-mermaid' &&
+      github.repository == 'yukiyukiyukihiro/katana-render-mermaid' &&
       ((github.event_name == 'pull_request' && github.event.pull_request.draft == false) ||
       (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected))
     runs-on: ubuntu-latest
@@ -52,7 +52,7 @@ jobs:
     steps:
       - id: local
         continue-on-error: true
-        uses: HiroyukiFuruno/katana-render-validation/.github/actions/macos-proof@c4539e6baec0cebf083cfb0b0b14a96698d42f1a
+        uses: yukiyukiyukihiro/katana-render-validation/.github/actions/macos-proof@ff269cebfd7927323f8885eed6f32489487994c0
         with:
           token: ${{ github.token }}
 
@@ -62,7 +62,7 @@ jobs:
     runs-on: ${{ needs.verify-mac.result == 'success' && needs.verify-mac.outputs.reuse == 'true' && 'ubuntu-latest' || 'macos-latest' }}
     timeout-minutes: 90
     if: >-
-      ${{ !cancelled() && github.repository == 'HiroyukiFuruno/katana-render-mermaid' &&
+      ${{ !cancelled() && github.repository == 'yukiyukiyukihiro/katana-render-mermaid' &&
       ((github.event_name == 'pull_request' && github.event.pull_request.draft == false) ||
       (github.ref == 'refs/heads/main' && github.ref_protected)) }}
     defaults:
@@ -118,7 +118,7 @@ jobs:
         if: *run-score
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: HiroyukiFuruno/katana-render-html
+          repository: yukiyukiyukihiro/katana-render-html
           ref: ${{ steps.html-source.outputs.commit }}
           path: html-owner
           fetch-depth: 0

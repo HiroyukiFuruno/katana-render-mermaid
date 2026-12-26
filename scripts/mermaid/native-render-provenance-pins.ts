@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { officialRendererSources } from "./official-renderer-sources";
 import { fileSha256 } from "./mermaid-pair-manifest";
 import { canonicalRegularFile, type FileRecord } from "./native-build-receipt";
 import { sharedStrictSvgExternalImagesPaths } from "./strict-svg-external-images-provenance";
@@ -19,8 +20,9 @@ const CODE_PIN_RELATIVE_PATHS = [
   "scripts/mermaid/mermaid-pair-runtime-assets.ts",
   "scripts/mermaid/mermaid-pair-storage.ts",
   "scripts/mermaid/mermaid-pair-types.ts",
-  "scripts/mermaid/official-renderer.ts",
+  ...officialRendererSources.map((name) => `scripts/mermaid/${name}`),
   "scripts/mermaid/official-renderer-provenance.ts",
+  "scripts/mermaid/official-renderer-provenance-shared.ts",
   "scripts/mermaid/rasterize-svg-dir.ts",
   "scripts/mermaid/raster-comparison-binding.ts",
   "scripts/mermaid/raster-comparison-builder.ts",
@@ -31,6 +33,10 @@ const CODE_PIN_RELATIVE_PATHS = [
   "scripts/mermaid/raster-comparison-role-endpoints.ts",
   "scripts/mermaid/raster-comparison-verification.ts",
   "scripts/mermaid/raster-production-binding.ts",
+  "scripts/mermaid/raster-production-types.ts",
+  "scripts/mermaid/raster-production-values.ts",
+  "scripts/mermaid/raster-production-row.ts",
+  "scripts/mermaid/raster-production-receipt.ts",
   "scripts/mermaid/reference-compare.ts",
   "scripts/mermaid/reference_pair_repository.ts",
   "scripts/mermaid/reference_pair_repository_binding.ts",

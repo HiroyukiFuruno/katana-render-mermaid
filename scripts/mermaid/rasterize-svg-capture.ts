@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { Fixture } from "./diagram_update_fixtures";
-import { fileSha256, publishMermaidPair, sha256 } from "./mermaid-pair-manifest";
+import { fileSha256, type JsonValue, publishMermaidPair, sha256 } from "./mermaid-pair-manifest";
 import type { BrowserHandle, FontReadyDocument, PageHandle } from "./official-renderer-types";
 import {
   assignStrictSvg,
@@ -30,7 +30,7 @@ interface CaptureOptions {
     fixture: Fixture | undefined,
     svg: string,
     viewport: { width: number; height: number } | null,
-  ) => Record<string, unknown>;
+  ) => JsonValue;
   requireRasterSession: () => RasterProductionSession;
 }
 

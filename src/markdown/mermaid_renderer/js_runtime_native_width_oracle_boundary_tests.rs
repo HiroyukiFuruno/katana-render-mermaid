@@ -159,40 +159,6 @@ fn raw_v8_svg_call_rejects_kind_arguments_width_and_metric_corruption() -> Resul
     Ok(())
 }
 
-#[test]
-fn raw_v8_canvas_call_rejects_malformed_segments() -> Result<(), String> {
-    let calls = actual_v8_calls("native-width-oracle-boundary.js")?;
-    let canvas_index = calls
-        .iter()
-        .position(|call| {
-            call["kind"] == "canvas"
-                && call["args"]
-                    .as_array()
-                    .is_some_and(|args| args.len() == CANVAS_SEGMENTED_ARGUMENT_COUNT)
-        })
-        .ok_or("segmented Canvas call missing")?;
-    for malformed in [
-        json!(["A", 1]),
-        json!(["A", "", "V"]),
-        json!(["A"]),
-        Value::Null,
-        json!("AV"),
-    ] {
-        assert_canvas_rejection(&calls, canvas_index, malformed);
-    }
-    Ok(())
-}
-
-fn assert_canvas_rejection(calls: &[Value], canvas_index: usize, segments: Value) {
-    let mut corrupted = calls.to_vec();
-    corrupted[canvas_index]["args"][CANVAS_SEGMENTS_ARGUMENT_INDEX] = segments;
-    let rejected = std::panic::catch_unwind(AssertUnwindSafe(|| {
-        assert_bridge_widths_match_rust(&corrupted)
-    }))
-    .map_or(true, |result| result.is_err());
-    assert!(rejected, "malformed Canvas segments were accepted");
-}
-
 fn assert_svg_corruptions_rejected(calls: &[Value], svg_index: usize) {
     let mut bad_kind = calls.to_vec();
     bad_kind.push(calls[svg_index].clone());
@@ -216,3 +182,6 @@ fn assert_svg_corruptions_rejected(calls: &[Value], svg_index: usize) {
         );
     }
 }
+
+#[path = "js_runtime_native_width_oracle_canvas_boundary_tests.rs"]
+mod canvas_boundary_tests;

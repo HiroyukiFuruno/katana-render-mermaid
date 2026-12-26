@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Fixture } from "./diagram_update_fixtures";
 import { fileSha256, type JsonValue, parseJsonValue, sha256 } from "./mermaid-pair-manifest";
-import { canonicalRegularFile, type NativeBuildReceiptSummary } from "./native-build-receipt";
+import { type NativeBuildReceiptSummary } from "./native-build-receipt";
 import { spawnNativeCli } from "./native-cli-process";
 import { type NativeRenderBatchResult, renderNativeFixtureBatch } from "./native-render-batch";
 import { validateCliAttestation } from "./native-render-provenance-attestation";

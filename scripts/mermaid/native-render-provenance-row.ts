@@ -9,7 +9,6 @@ import {
   isSha256,
   isSafeSibling,
   record,
-  sameCliFileRecord,
   scalarString,
   validateFixtureTempDirectory,
 } from "./native-render-provenance-common";
