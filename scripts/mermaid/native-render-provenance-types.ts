@@ -4,7 +4,6 @@ import type { FileRecord } from "./native-build-receipt";
 
 import {
   parseNativeRenderOptions,
-  type NativeRenderProvenanceOptions as Options,
 } from "./native_render_provenance_options";
 
 export { parseNativeRenderOptions };

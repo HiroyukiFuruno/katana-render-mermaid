@@ -1,77 +1,12 @@
 import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { DiagramTheme, type DiagramThemeName } from "./diagram_theme";
 import { type Fixture, FixtureRepository } from "./diagram_update_fixtures";
 import { MarkdownReferenceAssets } from "./diagram_update_markdown_assets";
 import { MarkdownReferenceWriter } from "./diagram_update_markdown_reference";
 import { SkippedFixtureReport } from "./diagram_update_skipped_report";
-import { assertReferenceScope, referenceMode } from "./official-reference-mode";
-import { OfficialMermaidRenderer, type RendererOptions } from "./official-renderer";
-import { resolveOfficialRendererAssetInputs } from "./official-renderer-asset-inputs";
+import { assertReferenceScope } from "./official-reference-mode";
+import { OfficialMermaidRenderer } from "./official-renderer";
 import { RasterProductionSession } from "./raster-production-session";
-
-interface CliParsedOptions extends RendererOptions {
-  fixturesDir: string;
-  markdownOutputDir: string;
-  writeMarkdown: boolean;
-  skipErrors: boolean;
-}
-
-const CliOptions = {
-  parse(argv: string[]): CliParsedOptions {
-    CliOptions.exitIfHelp(argv);
-    const assetInputs = resolveOfficialRendererAssetInputs(
-      argv,
-      { ...process.env },
-      process.cwd(),
-      os.homedir(),
-    );
-    const fixturesDir = path.resolve(
-      CliOptions.get(argv, "--fixtures", "tests/fixtures/mermaid/en"),
-    );
-    const outputDir = path.resolve(
-      CliOptions.get(argv, "--output", path.join(fixturesDir, "official")),
-    );
-    const mode = referenceMode(CliOptions.get(argv, "--reference-mode", "strictVendorOriginal"));
-    const referenceScope = CliOptions.get(argv, "--reference-scope", "formal");
-    if (referenceScope !== "formal" && referenceScope !== "diagnostic") {
-      throw new Error(`Unsupported reference scope: ${referenceScope}`);
-    }
-    assertReferenceScope(mode, referenceScope);
-    return {
-      fixturesDir,
-      outputDir,
-      markdownOutputDir: path.resolve(CliOptions.get(argv, "--markdown-output", outputDir)),
-      ...assetInputs,
-      writeMarkdown: mode === "legacyNormalized" && !argv.includes("--no-write-md"),
-      skipErrors: argv.includes("--skip-errors"),
-      referenceMode: mode,
-      referenceScope,
-      theme: CliOptions.theme(argv),
-      rasterSessionConfigPath: CliOptions.get(argv, "--raster-session-config", ""),
-      rasterSessionConfigSha256: CliOptions.get(argv, "--raster-session-config-sha", ""),
-    };
-  },
-
-  theme(argv: string[]): DiagramThemeName {
-    return DiagramTheme.parse(CliOptions.get(argv, "--theme", "dark")).name;
-  },
-
-  get(argv: string[], name: string, fallback: string): string {
-    const index = argv.indexOf(name);
-    return index >= 0 ? (argv.at(index + 1) ?? fallback) : fallback;
-  },
-
-  exitIfHelp(argv: string[]) {
-    if (argv.includes("--help")) {
-      console.log(
-        "Usage: bun run scripts/mermaid/diagram-update.ts [--fixtures DIR] [--output DIR] [--markdown-output DIR] [--theme dark|light] [--reference-mode strictVendorOriginal|legacyNormalized] [--reference-scope formal|diagnostic] [--mermaid-js FILE] [--mermaid-zenuml-js FILE]",
-      );
-      process.exit(0);
-    }
-  },
-};
+import { CliOptions, ErrorSummary, type CliParsedOptions } from "./diagram-update-cli";
 
 export class MermaidDiagramUpdate {
   private options: CliParsedOptions;
@@ -233,16 +168,6 @@ export class MermaidDiagramUpdate {
     }
   }
 }
-
-const ErrorSummary = {
-  fromString(value: string): string {
-    return ErrorSummary.truncate(value.split("\n").at(0) ?? "");
-  },
-
-  truncate(value: string): string {
-    return value.length > 180 ? `${value.slice(0, 180)}...` : value;
-  },
-};
 
 if (import.meta.main)
   new MermaidDiagramUpdate(CliOptions.parse(process.argv.slice(2))).run().catch((error: Error) => {

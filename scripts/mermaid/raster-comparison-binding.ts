@@ -34,7 +34,6 @@ import {
   rasterComparisonInventory,
   writeHistoricalOfficialRasterComparisonConfig,
   writeRasterComparisonConfig,
-  type RasterComparisonConfigInput,
   type RasterRoleConfigInput,
 } from "./raster-comparison-config";
 import {

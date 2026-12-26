@@ -1,7 +1,6 @@
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import {
-  type JsonValue,
   sha256,
   verifyMermaidPair,
 } from "./mermaid-pair-manifest";

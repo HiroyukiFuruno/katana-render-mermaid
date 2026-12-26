@@ -10,7 +10,6 @@ import {
 } from "./raster-production-binding";
 import {
   directoryStamp,
-  physicalFileIdentity,
   readPhysicalFile,
   sameDirectoryStamp,
   type DirectoryStamp,

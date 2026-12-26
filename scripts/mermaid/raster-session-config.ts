@@ -3,7 +3,7 @@ import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { physicalFileIdentity } from "./raster-comparison-file";
 import type { JsonInput, JsonObject } from "./raster-json-input";
-import { rasterSha256, type RasterEndpoint } from "./raster-production-binding";
+import { rasterSha256 } from "./raster-production-binding";
 import type { RasterProductionSessionOptions } from "./raster-production-session";
 
 export function readPinnedRasterSessionConfig(configPath: string, expectedSha256: string) {
