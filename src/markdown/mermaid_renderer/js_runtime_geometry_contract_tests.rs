@@ -1,5 +1,10 @@
 use super::*;
 
+#[path = "js_runtime_geometry_contract_git_tests.rs"]
+mod git_tests;
+#[path = "js_runtime_geometry_contract_treemap_tests.rs"]
+mod treemap_tests;
+
 #[test]
 fn geometry_contract_rejects_nonfinite_svg_viewbox() {
     for view_box in ["0 0 NaN 100", "1e309 0 100 100", "0 0 100 -1e309"] {
@@ -14,12 +19,6 @@ fn geometry_contract_rejects_nonfinite_svg_viewbox() {
 
 pub(super) const ARCH: &str = r#"<svg viewBox="-20 -20 400 200"><g class="architecture-services"><g id="id-service-a" class="architecture-service"><g transform="translate(40,70)"><text>A</text></g><svg width="80" height="80" viewBox="0 0 80 80"/></g><g id="id-service-b" class="architecture-service" transform="translate(200,0)"><g transform="translate(40,70)"><text>B</text></g><svg width="80" height="80" viewBox="0 0 80 80"/></g></g><g class="architecture-edges"><path class="edge" id="id-L_a_b_0" d="M80 40L200 40"/></g><g class="architecture-groups"><rect id="id-group-app" x="-10" y="-10" width="300" height="100"/><text>Group</text></g></svg>"#;
 pub(super) const C4: &str = r#"<svg viewBox="0 0 300 100"><text x="0" y="0">Dynamic diagram for API Application</text><g class="node c4-container" id="id-spa"><rect class="label-container" width="80" height="80"/><g class="c4-name"><text x="40" y="20">Single Page Application</text></g><g class="c4-type"><text x="40" y="35">javascript and react</text></g></g><g transform="translate(200,0)"><g class="node c4-container" id="id-api"><rect class="label-container" width="80" height="80"/><g class="c4-name"><text x="40" y="20">API Application</text></g><g class="c4-type"><text x="40" y="35">Java and Spring Boot</text></g></g></g><line x1="80" y1="40" x2="200" y2="40" marker-end="url(#arrow)"/><text x="140" y="40">1: Uses</text><text x="140" y="55">[JSON/HTTPS]</text></svg>"#;
-const TREEMAP_SOURCE_VALUES: &[(&str, i32)] = &[
-    ("Mermaid", 45),
-    ("DOM shim", 25),
-    ("Rasterize", 20),
-    ("Cache", 10),
-];
 
 pub(super) fn architecture_pair(svg: &str) -> Result<(), String> {
     GeometryContract::architecture(
@@ -134,140 +133,6 @@ fn geometry_contract_accepts_c4_vertical_edges_and_rejects_interior_endpoint() -
     Ok(())
 }
 
-pub(super) fn treemap_control() -> String {
-    let mut svg = r#"<svg viewBox="0 0 220 100"><text>Runtime cost</text>"#.to_owned();
-    for (index, (label, value)) in TREEMAP_SOURCE_VALUES.iter().enumerate() {
-        svg.push_str(&format!(r#"<g class="treemapLeafGroup" transform="translate({},0)"><rect class="treemapLeaf" width="50" height="80"/><text class="treemapLabel" x="25" y="20">{label}</text><text class="treemapValue" x="25" y="35" style="font-size: 23px; fill: lightgrey">{value}</text></g>"#,index*55));
-    }
-    svg.push_str("</svg>");
-    svg
-}
-
-#[test]
-fn geometry_contract_rejects_missing_or_empty_treemap_value_style() -> Result<(), String> {
-    let svg = treemap_control();
-    GeometryContract::treemap(&svg)?;
-    let style = r#" style="font-size: 23px; fill: lightgrey""#;
-    let missing = svg.replacen(style, "", 1);
-    let empty = svg.replacen(style, r#" style="  ""#, 1);
-    assert_eq!(
-        GeometryContract::treemap(&missing),
-        Err("missing style".into())
-    );
-    assert_eq!(
-        GeometryContract::treemap(&empty),
-        Err("treemap value style missing".into())
-    );
-    Ok(())
-}
-
-#[test]
-fn geometry_contract_rejects_treemap_wrong_values_detached_labels_and_collapsed_leaf_boxes()
--> Result<(), String> {
-    let svg = treemap_control();
-    GeometryContract::treemap(&svg)?;
-    for (old, new) in [
-        (">45</text>", ">10</text>"),
-        ("Runtime cost", "wrong title"),
-        (r#"width="50""#, r#"width="0""#),
-        (r#"x="25""#, r#"x="500""#),
-        ("translate(55,0)", "translate(0,0)"),
-        ("treemapLeafGroup", "unrelatedGroup"),
-    ] {
-        assert!(
-            GeometryContract::treemap(&svg.replacen(old, new, 1)).is_err(),
-            "corruption {old} accepted"
-        );
-    }
-    Ok(())
-}
-
-pub(super) const GIT: &str = r#"<svg viewBox="0 0 150 100"><circle class="commit base" cx="20" cy="20" r="10"/><circle class="commit rust-js" cx="60" cy="60" r="10"/><circle class="commit merged" cx="100" cy="20" r="10"/><g><rect class="commit-label-bkg" x="10" y="25" width="30" height="20"/><text class="commit-label" x="12" y="30">base</text></g><g><rect class="commit-label-bkg" x="45" y="65" width="30" height="20"/><text class="commit-label" x="47" y="70">rust-js</text></g><g class="branchLabel"><text>main</text></g><g class="branchLabel"><text>feature</text></g><path class="arrow" d="M20 20L60 60"/><path class="arrow" d="M20 20L100 20"/><path class="arrow" d="M60 60L100 20"/></svg>"#;
-
-#[test]
-fn geometry_contract_rejects_git_missing_relationships_and_misassociated_commit_labels()
--> Result<(), String> {
-    GeometryContract::git_graph(GIT)?;
-    for (old, new) in [
-        (r#"class="arrow""#, r#"class="other""#),
-        ("M20 20L100 20", "M20 20L60 60"),
-        (r#"cx="100""#, r#"cx="20""#),
-        (r#"x="47""#, r#"x="12""#),
-    ] {
-        assert!(
-            GeometryContract::git_graph(&GIT.replacen(old, new, 1)).is_err(),
-            "corruption {old} accepted"
-        );
-    }
-    Ok(())
-}
-
-const INVALID_GIT_COMMIT_GEOMETRY: &[(&str, &str, &str)] = &[
-    (
-        r#"<g class="branchLabel"><text>feature</text></g>"#,
-        "",
-        "semantic element must be unique",
-    ),
-    (
-        r#"<g class="branchLabel"><text>feature</text></g>"#,
-        r#"<g class="branchLabel"><text>main</text></g>"#,
-        "semantic element must be unique",
-    ),
-    (
-        r#"class="commit base" cx="20" cy="20" r="10""#,
-        r#"class="commit base" cx="20" cy="20" r="0""#,
-        "commit bullet must have area",
-    ),
-    (
-        r#"class="commit merged" cx="100" cy="20""#,
-        r#"class="commit merged" cx="25" cy="35""#,
-        "commit label nearer a different source commit",
-    ),
-    (
-        "</svg>",
-        r#"<circle class="commit extra" cx="145" cy="95" r="3"/></svg>"#,
-        "git commit inventory changed",
-    ),
-];
-
-#[test]
-fn geometry_contract_rejects_invalid_git_commit_geometry() -> Result<(), String> {
-    GeometryContract::git_graph(GIT)?;
-    for (original, replacement, expected) in INVALID_GIT_COMMIT_GEOMETRY {
-        let svg = GIT.replacen(*original, replacement, 1);
-        assert_eq!(
-            GeometryContract::git_graph(&svg).err().as_deref(),
-            Some(*expected)
-        );
-    }
-    Ok(())
-}
-
-fn shared_git_labels() -> String {
-    GIT.replace("base</text></g><g><rect", "base</text><rect")
-        .replacen("<g><rect", "<g class=\"commit-labels\"><rect", 1)
-}
-
-#[test]
-fn geometry_contract_pairs_each_git_label_in_shared_multi_label_group() -> Result<(), String> {
-    let svg = shared_git_labels();
-    GeometryContract::git_graph(&svg)?;
-    for (old, new) in [
-        (
-            r#"<text class="commit-label" x="47""#,
-            r#"<circle/><text class="commit-label" x="47""#,
-        ),
-        ("commit-label-bkg", "unrelated-background"),
-        ("base</text>", "rust-js</text>"),
-    ] {
-        assert!(
-            GeometryContract::git_graph(&svg.replacen(old, new, 1)).is_err(),
-            "corruption {old} accepted"
-        );
-    }
-    Ok(())
-}
-
 #[test]
 fn geometry_contract_requires_source_dynamic_title_in_both_languages() -> Result<(), String> {
     let japanese = C4
@@ -295,3 +160,21 @@ fn geometry_contract_requires_source_dynamic_title_in_both_languages() -> Result
     }
     Ok(())
 }
+
+const TREEMAP_SOURCE_VALUES: &[(&str, i32)] = &[
+    ("Mermaid", 45),
+    ("DOM shim", 25),
+    ("Rasterize", 20),
+    ("Cache", 10),
+];
+
+pub(super) fn treemap_control() -> String {
+    let mut svg = r#"<svg viewBox="0 0 220 100"><text>Runtime cost</text>"#.to_owned();
+    for (index, (label, value)) in TREEMAP_SOURCE_VALUES.iter().enumerate() {
+        svg.push_str(&format!(r#"<g class="treemapLeafGroup" transform="translate({},0)"><rect class="treemapLeaf" width="50" height="80"/><text class="treemapLabel" x="25" y="20">{label}</text><text class="treemapValue" x="25" y="35" style="font-size: 23px; fill: lightgrey">{value}</text></g>"#,index*55));
+    }
+    svg.push_str("</svg>");
+    svg
+}
+
+pub(super) const GIT: &str = r#"<svg viewBox="0 0 150 100"><circle class="commit base" cx="20" cy="20" r="10"/><circle class="commit rust-js" cx="60" cy="60" r="10"/><circle class="commit merged" cx="100" cy="20" r="10"/><g><rect class="commit-label-bkg" x="10" y="25" width="30" height="20"/><text class="commit-label" x="12" y="30">base</text></g><g><rect class="commit-label-bkg" x="45" y="65" width="30" height="20"/><text class="commit-label" x="47" y="70">rust-js</text></g><g class="branchLabel"><text>main</text></g><g class="branchLabel"><text>feature</text></g><path class="arrow" d="M20 20L60 60"/><path class="arrow" d="M20 20L100 20"/><path class="arrow" d="M60 60L100 20"/></svg>"#;

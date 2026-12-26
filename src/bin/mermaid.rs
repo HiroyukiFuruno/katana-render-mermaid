@@ -115,34 +115,49 @@ fn render(args: RenderArgs) -> anyhow::Result<()> {
     let (runtime, renderer) = prepare_runtime(&args)?;
     let raw_source = std::fs::read_to_string(&args.input)
         .with_context(|| format!("failed to read {}", args.input.display()))?;
-    let attestation = args
-        .render_attestation
+    let attestation = begin_attestation(&args, &runtime, raw_source.as_bytes())?;
+    let input = render_input(prepare_source(raw_source, args.input_format));
+    if let Some(receipt) = attestation {
+        return render_with_attestation(receipt, &input, renderer.as_ref());
+    }
+    let output = renderer.render(&input)?;
+    write_warnings(&output.diagnostics.warnings, &mut std::io::stderr())?;
+    write_output(args.output.as_deref(), &output.svg)
+}
+
+fn begin_attestation(
+    args: &RenderArgs,
+    runtime: &Path,
+    raw_source: &[u8],
+) -> anyhow::Result<Option<RenderAttestation>> {
+    args.render_attestation
         .as_ref()
         .map(|receipt| {
             RenderAttestation::begin(
                 AttestationPaths {
                     input: &args.input,
                     output: args.output.as_deref(),
-                    runtime: &runtime,
+                    runtime,
                     receipt,
                 },
                 args.attempt_token.as_deref(),
                 args.input_format,
-                raw_source.as_bytes(),
+                raw_source,
             )
         })
-        .transpose()?;
-    let input = render_input(prepare_source(raw_source, args.input_format));
-    if let Some(mut receipt) = attestation {
-        receipt.capture_input(&input)?;
-        let output = receipt.capture_render(&input.source, &mut || {
-            renderer.render(&input).map_err(anyhow::Error::from)
-        })?;
-        return receipt.complete(&input, &output);
-    }
-    let output = renderer.render(&input)?;
-    write_warnings(&output.diagnostics.warnings, &mut std::io::stderr())?;
-    write_output(args.output.as_deref(), &output.svg)
+        .transpose()
+}
+
+fn render_with_attestation(
+    mut receipt: RenderAttestation,
+    input: &RenderInput,
+    renderer: &dyn Renderer,
+) -> anyhow::Result<()> {
+    receipt.capture_input(input)?;
+    let output = receipt.capture_render(&input.source, &mut || {
+        renderer.render(input).map_err(anyhow::Error::from)
+    })?;
+    receipt.complete(input, &output)
 }
 
 fn write_warnings(warnings: &[String], stderr: &mut dyn std::io::Write) -> std::io::Result<()> {

@@ -8,6 +8,7 @@ mod archive_index {
     include!("src/markdown/generated/zenuml-runtime-assets-index.rs");
 }
 
+/// V8 の準備は katana-js-runtime が担うため、ここでは ZenUML の資産だけを展開する。
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rerun-if-changed=src/markdown/generated/zenuml-runtime-assets.bin.br");
     println!("cargo:rerun-if-changed=src/markdown/generated/zenuml-runtime-assets-index.rs");
@@ -34,8 +35,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .map(PathBuf::from)
         .ok_or_else(|| io::Error::other("OUT_DIR is not set"))?;
     fs::write(output_dir.join(OUTPUT_FILENAME), source)?;
-    // V8/private runtime preparation belongs to the katana-js-runtime dependency.
-    // This build script intentionally owns only the generated ZenUML materialization.
     Ok(())
 }
 

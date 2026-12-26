@@ -1,9 +1,17 @@
 #[test]
 fn build_includes_bundle_and_render_script() {
     let scripts = MermaidRuntimeScripts::build_with_zenuml("bundle", "plugin", "{}");
-    assert!(scripts.iter().any(|it| it.name() == "mermaid-runtime.min.js"));
+    assert!(
+        scripts
+            .iter()
+            .any(|it| it.name() == "mermaid-runtime.min.js")
+    );
     assert!(scripts.iter().any(|it| it.name() == "mermaid.min.js"));
-    assert!(scripts.iter().any(|it| it.name() == "mermaid-zenuml.min.js"));
+    assert!(
+        scripts
+            .iter()
+            .any(|it| it.name() == "mermaid-zenuml.min.js")
+    );
     assert!(scripts.iter().any(|it| it.name() == "render-mermaid.js"));
 }
 
@@ -11,7 +19,11 @@ fn build_includes_bundle_and_render_script() {
 fn invalid_request_json_does_not_load_zenuml_runtime() {
     let scripts = MermaidRuntimeScripts::build_with_zenuml("bundle", "plugin", "not-json");
 
-    assert!(!scripts.iter().any(|it| it.name() == "zenuml-runtime.min.js"));
+    assert!(
+        !scripts
+            .iter()
+            .any(|it| it.name() == "zenuml-runtime.min.js")
+    );
 }
 
 #[test]
@@ -106,131 +118,6 @@ fn must_utf8_reports_unexpected_test_errors() {
 }
 
 #[test]
-fn runtime_measures_horizontal_svg_arcs_like_a_browser() -> Result<(), String> {
-    /* WHY: Chrome 156 の独立観測値を使用し、円弧の三角関数の丸め差を境界ごとに扱う。 */
-    const BROWSER_TOP: f64 = -1.1252009388248649e-13;
-    const BROWSER_HEIGHT: f32 = 121.67351;
-    let rendered = render_mermaid_request(
-        fake_mermaid_measuring_horizontal_svg_arcs(),
-        "",
-        r##"{"source":"C4Container\nContainerDb(db, \"DB\", \"SQL\")","svgId":"id","theme":"dark","background":"#000","fill":"#111","text":"#fff","stroke":"#fff","arrow":"#fff","diagramType":"c4"}"##,
-    )?;
-    let values = rendered
-        .strip_prefix("<svg id=\"id\"><text>")
-        .and_then(|svg| svg.strip_suffix("</text></svg>"))
-        .ok_or("unexpected horizontal arc result")?
-        .split(':')
-        .map(|value| value.parse::<f64>().map_err(|error| error.to_string()))
-        .collect::<Result<Vec<_>, _>>()?;
-    let [left, top, width, height] = values.as_slice() else {
-        return Err(format!("unexpected horizontal arc bounds: {values:?}"));
-    };
-    assert_eq!((*left, *width), (0.0, 216.0));
-    assert!((*top - BROWSER_TOP).abs() <= BROWSER_TOP.abs());
-    assert!(
-        (*height as f32)
-            .to_bits()
-            .abs_diff(BROWSER_HEIGHT.to_bits())
-            <= 1
-    );
-    Ok(())
-}
-
-#[test]
-fn runtime_measures_vertical_svg_arcs_like_a_browser() {
-    let rendered = render_mermaid_request(
-        fake_mermaid_measuring_vertical_svg_arcs(),
-        "",
-        r##"{"source":"C4Context\nSystemQueue(queue, \"Queue\")","svgId":"id","theme":"dark","background":"#000","fill":"#111","text":"#fff","stroke":"#fff","arrow":"#fff","diagramType":"c4"}"##,
-    );
-
-    let expected = format!(
-        "{}:{}:{}:{}",
-        f64::from(-9.26887261930837_f64 as f32),
-        f64::from(-73.650734_f64 as f32),
-        f64::from(243.80661785792515_f64 as f32),
-        f64::from(73.650734_f64 as f32),
-    );
-    assert_rendered_contains(&rendered, &expected);
-}
-
-#[test]
-fn runtime_measures_repeated_relative_curves_from_each_segment_origin() {
-    let rendered = render_mermaid_request(
-        fake_mermaid_measuring_repeated_relative_curves(),
-        "",
-        r##"{"source":"graph TD; A-->B","svgId":"id","theme":"dark","background":"#000","fill":"#111","text":"#fff","stroke":"#fff","arrow":"#fff"}"##,
-    );
-
-    assert_rendered_contains(&rendered, "10:10:60:0");
-}
-
-#[test]
-fn runtime_matches_browser_c4_canvas_text_width() {
-    let rendered = render_mermaid_request(
-        fake_mermaid_measuring_c4_canvas_text(),
-        "",
-        r##"{"source":"C4Container\nContainerDb(db, \"DB\", \"SQL\")","svgId":"id","theme":"dark","background":"#000","fill":"#111","text":"#fff","stroke":"#fff","arrow":"#fff","diagramType":"c4"}"##,
-    );
-
-    assert_rendered_contains(&rendered, "54.279");
-}
-
-#[test]
-fn c4_wide_svg_width_preserves_native_raw_advance() -> Result<(), String> {
-    assert_c4_native_width_contract(&[(
-        "リレーショナルデータベーススキ",
-        "Open Sans, sans-serif",
-        10.5,
-    )])?;
-    Ok(())
-}
-
-#[test]
-fn c4_svg_width_rounds_a_font_independent_fractional_native_advance() -> Result<(), String> {
-    assert_c4_native_width_fractional_witness()
-}
-
-#[test]
-fn c4_relation_svg_widths_preserve_native_raw_advance() -> Result<(), String> {
-    let has_css_rounding_counterexample = assert_c4_native_width_contract(&[
-        ("Uses", "Open Sans, sans-serif", 12.0),
-        ("[HTTPS]", "Open Sans, sans-serif", 12.0),
-        ("Reads from and writes to", "Open Sans, sans-serif", 12.0),
-        ("利用する", "Open Sans, sans-serif", 12.0),
-        ("AVATAR", "Arial, Noto Sans, sans-serif", 14.0),
-        ("日本語の幅", "Noto Sans, sans-serif", 16.0),
-    ])?;
-    assert!(
-        has_css_rounding_counterexample,
-        "C4 CSS inputs must distinguish ceil64 from raw advance"
-    );
-    Ok(())
-}
-
-#[test]
-fn runtime_respects_nearest_c4_font_weight() {
-    let rendered = render_mermaid_request(
-        fake_mermaid_measuring_nearest_c4_font_weight(),
-        "",
-        r##"{"source":"C4Context\nSystemQueue(queue, \"Queue\")","svgId":"id","theme":"dark","background":"#000","fill":"#111","text":"#fff","stroke":"#fff","arrow":"#fff","diagramType":"c4"}"##,
-    );
-
-    assert_rendered_contains(&rendered, ">normal<");
-}
-
-#[test]
-fn runtime_applies_descendant_css_text_anchor_to_text_measurement() {
-    let rendered = render_mermaid_request(
-        fake_mermaid_with_descendant_text_anchor(),
-        "",
-        r##"{"source":"block-beta\nA[\"Markdown\"]","svgId":"id","theme":"dark","background":"#000","fill":"#111","text":"#fff","stroke":"#fff","arrow":"#fff"}"##,
-    );
-
-    assert_rendered_contains(&rendered, "<text>-");
-}
-
-#[test]
 fn runtime_preserves_er_vendor_viewbox_and_geometry() -> Result<(), String> {
     let first = original_synthetic_svg(fake_mermaid_with_er_viewbox())?;
     let second = vary_synthetic_geometry(&first)?;
@@ -261,3 +148,9 @@ fn runtime_preserves_state_viewbox_and_label_geometry() -> Result<(), String> {
     }
     Ok(())
 }
+
+#[path = "js_runtime_scripts_font_measurement_tests.rs"]
+mod font_measurement_tests;
+
+#[path = "js_runtime_scripts_path_measurement_tests.rs"]
+mod path_measurement_tests;
